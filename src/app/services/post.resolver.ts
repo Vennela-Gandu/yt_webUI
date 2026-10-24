@@ -2,9 +2,10 @@ import { Injectable, Inject, PLATFORM_ID } from "@angular/core";
 import { PostService } from "../post.service";
 import { ActivatedRouteSnapshot } from "@angular/router";
 import { isPlatformServer } from '@angular/common';
-import { of } from 'rxjs';
-import { tap, catchError } from 'rxjs/operators';
+import { forkJoin, of } from 'rxjs';
+import { tap, catchError, map } from 'rxjs/operators';
 import { SeoService } from '../services/seo.service';
+import { postCategoriesOf } from '../utils/post-categories.util';
 
 @Injectable({ providedIn: 'root' })
 export class PostResolver {
@@ -15,33 +16,28 @@ export class PostResolver {
 
   resolve(route: ActivatedRouteSnapshot) {
     const id = Number(route.paramMap.get('id'));
-    return this.service.getPostById(id).pipe(
+
+    return forkJoin({
+      // publishedOnly: a scheduled post is answered as not found until its time.
+      post: this.service.getPostById(id, true),
+      // For the names of the post's categories. The page requests this list
+      // for its sidebar anyway, and PostService caches it, so it costs no
+      // extra request. Without it the post still shows, just without them.
+      categories: this.service.getCategories('blog').pipe(catchError(() => of([])))
+    }).pipe(
+      map(({ post, categories }) =>
+        post ? { ...post, categories: postCategoriesOf(post, categories) } : post),
       tap(post => {
-        // During SSR set the Article JSON-LD so prerendered HTML contains it
+        // Title and description during SSR, so they land in the
+        // server-rendered HTML rather than only after hydration. The
+        // BlogPosting JSON-LD is built from the same post by
+        // AppComponent.postSchema once the route resolves.
         if (isPlatformServer(this.platformId) && post) {
-          try {
-            const articleSchema = {
-              "@context": "https://schema.org",
-              "@type": "Article",
-              "headline": post.title,
-              "description": post.shortDescription,
-              "datePublished": post.publishedDate,
-              "dateModified": post.updatedDate || post.publishedDate,
-              "author": { "@type": "Person", "name": post.authorName || "YT Creator" },
-              "publisher": { "@type": "Organization", "name": "YT Creator", "logo": { "@type": "ImageObject", "url": "https://www.ytcreator.in/assets/logo.png" } },
-              "mainEntityOfPage": { "@type": "WebPage", "@id": `https://www.ytcreator.in/blog/${post.postID}` }
-            };
-            this.seo.setSchema([articleSchema]);
-            // Title and description here too, so they land in the
-            // server-rendered HTML rather than only after hydration.
-            this.seo.setPageMeta(
-              `${post.title} | YT Creator`,
-              post.shortDescription,
-              post.title
-            );
-          } catch (e) {
-            // ignore
-          }
+          this.seo.setPageMeta(
+            `${post.title} | YT Creator`,
+            post.shortDescription,
+            post.title
+          );
         }
       }),
       // If the post cannot be loaded, the page renders nothing. It must never

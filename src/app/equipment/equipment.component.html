@@ -64,9 +64,9 @@
 
     </div>
 
-    <app-inline-loader *ngIf="isLoading" text="Loading guides…"></app-inline-loader>
+    <app-inline-loader *ngIf="showLoader" text="Loading guides…"></app-inline-loader>
 
-    <p *ngIf="!isLoading && paginatedEquipments.length === 0" class="empty">
+    <p *ngIf="showNoEquipment" class="empty">
       No equipment found.
     </p>
 

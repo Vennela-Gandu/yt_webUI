@@ -54,8 +54,14 @@ export class PostService {
     if (author) params.author = author;
     return this.http.get<any>(`${this.api}/post/category/`, {params});
   }
-  getPostById(id: number) {
-    return this.http.get<any>(`${this.api}/post/${id}`);
+  /**
+   * One post. publishedOnly is for the public article page: a scheduled post
+   * then comes back as not found until its time. The admin editor leaves it
+   * off, since it has to open a post before it goes live.
+   */
+  getPostById(id: number, publishedOnly = false) {
+    const params: any = publishedOnly ? { publishedOnly: true } : {};
+    return this.http.get<any>(`${this.api}/post/${id}`, { params });
   }
 
   getTrendingPosts(page: number, pageSize: number, search: string) {

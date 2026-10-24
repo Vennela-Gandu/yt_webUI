@@ -56,8 +56,12 @@
       </div>
     </div>
 
-    <p class="faq-empty" *ngIf="faqsLoaded && !faqs.length">
+    <p class="faq-empty" *ngIf="showComingSoon">
       Coming Soon
+    </p>
+
+    <p class="faq-empty" *ngIf="loadFailed">
+      FAQs couldn't be loaded right now. Please refresh the page in a moment.
     </p>
   </section>
   <aside class="blog-sidebar">

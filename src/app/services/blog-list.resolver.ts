@@ -4,6 +4,7 @@ import { PostService } from "../post.service";
 import { of } from 'rxjs';
 import { catchError, map, switchMap } from 'rxjs/operators';
 import { toSlug } from "../utils/slug.util";
+import { blogPageFrom, blogViewKey } from "../utils/blog-page.util";
 
 /**
  * Posts for the /blog page and its per-category URLs, resolved before the route
@@ -28,10 +29,22 @@ export class BlogListResolver {
   resolve(route: ActivatedRouteSnapshot) {
     const slug = route.params['slug'];
 
+    // /blog?page=2: the page is part of the URL, so a crawler following a
+    // pagination link gets that page's posts in the server-rendered HTML.
+    const page = blogPageFrom(route.queryParams['page']);
+
+    // Stamped with the view it belongs to, so BlogComponent uses it only for
+    // that view — and does not fetch it a second time.
+    const view = blogViewKey(slug, page);
+
+    return this.list(slug, page).pipe(map(list => ({ ...list, view })));
+  }
+
+  private list(slug: string | undefined, page: number) {
     // "Trending" is a virtual category: posts ordered by how often they were
     // opened, which is a different endpoint rather than a category id.
     if (slug === 'trending') {
-      return this.service.getTrendingPosts(1, this.pageSize, '').pipe(
+      return this.service.getTrendingPosts(page, this.pageSize, '').pipe(
         map(res => this.shape(res)),
         catchError(() => of(this.empty()))
       );
@@ -39,7 +52,7 @@ export class BlogListResolver {
 
     if (!slug) {
       // categoryId -1 means "every category" to sp_Post_ByCategory.
-      return this.service.getPostsByCategory(1, this.pageSize, '', -1).pipe(
+      return this.service.getPostsByCategory(page, this.pageSize, '', -1).pipe(
         map(res => this.shape(res)),
         catchError(() => of(this.empty()))
       );
@@ -51,7 +64,7 @@ export class BlogListResolver {
         return match ? match.categoryID : -1;
       }),
       switchMap(categoryId =>
-        this.service.getPostsByCategory(1, this.pageSize, '', categoryId)),
+        this.service.getPostsByCategory(page, this.pageSize, '', categoryId)),
       map(res => this.shape(res)),
       // An API hiccup must leave the page empty, never invent posts: the JSON-LD
       // built from this list would otherwise advertise articles that do not exist.
@@ -66,7 +79,12 @@ export class BlogListResolver {
     };
   }
 
+  /**
+   * The request failed — distinct from a category that simply has no posts,
+   * so the page can say which. The failure itself is logged by
+   * ServerRequestInterceptor during a server render.
+   */
   private empty() {
-    return { posts: [], totalCount: 0 };
+    return { posts: [], totalCount: 0, failed: true };
   }
 }

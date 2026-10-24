@@ -10,6 +10,7 @@ import { toSlug } from '../utils/slug.util';
 import { withPostDates } from '../utils/date.util';
 import { prepareArticleBody } from '../utils/article-html.util';
 import { shareImageFor } from '../utils/share-image';
+import { SITE_URL, articleSchema, authorPageUrl, breadcrumbSchema, pageUrlFor } from '../utils/schema';
 
 @Component({
   selector: 'app-equipment-detail',
@@ -29,6 +30,21 @@ export class EquipmentDetailComponent implements OnInit {
    * guide arrived.
    */
   isLoading = true;
+
+  /**
+   * On the server a missing guide may only mean the lookup failed, and that
+   * HTML is what crawlers read. So the server sends the loader, and "not
+   * found" waits for the browser's own lookup to confirm it.
+   */
+  get showLoader(): boolean {
+    return this.isLoading ||
+      (!isPlatformBrowser(this.platformId) && !this.equipment);
+  }
+
+  get showNotFound(): boolean {
+    return isPlatformBrowser(this.platformId) &&
+      !this.isLoading && !this.equipment;
+  }
 
   /** Other guides in the same categories, shown under the article. */
   relatedEquipment: any[] = [];
@@ -100,6 +116,10 @@ export class EquipmentDetailComponent implements OnInit {
   ngOnInit(): void {
     // Loads (and caches) the name-to-slug map the byline links with.
     this.authorService.names().subscribe();
+
+    // Site-wide JSON-LD only until the guide loads, so the previous page's
+    // entities are never left attached to this one — or to a missing guide.
+    this.seo.setPageSchema([]);
 
     const slug = this.route.snapshot.paramMap.get('title');
     if (!slug) { this.isLoading = false; return; }
@@ -184,6 +204,18 @@ export class EquipmentDetailComponent implements OnInit {
 
         // A shared link carries the guide's picture.
         this.seo.setShareImage(shareImageFor(res, res.description));
+
+        // Article JSON-LD, the same shape a blog post publishes, and the
+        // breadcrumb trail the page shows above the guide.
+        this.seo.setPageSchema([
+          ...articleSchema('Article', res, pageUrlFor(this.router.url),
+            res.authorName ? authorPageUrl(this.authorSlug(res.authorName)) : null),
+          ...breadcrumbSchema([
+            { name: 'Home', url: SITE_URL },
+            { name: 'Equipment', url: `${SITE_URL}equipment` },
+            { name: res.title }
+          ])
+        ]);
 
         // Browser only: the vote is per-visitor state, and SSR has no
         // localStorage to read a previous choice from.

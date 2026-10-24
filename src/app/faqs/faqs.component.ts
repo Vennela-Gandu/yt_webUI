@@ -53,10 +53,17 @@ export class FaqsComponent implements OnInit {
    * Whether a load has finished — success or failure.
    *
    * The empty state must not appear while the questions are still on their
-   * way, and several categories currently answer 500, so the error path has to
-   * set this too or those pages would wait forever on a list that never comes.
+   * way, so the error path sets this too, or a failed page would wait forever
+   * on a list that never comes.
    */
   faqsLoaded: boolean = false;
+
+  /**
+   * The questions could not be fetched — told apart from a category with no
+   * questions yet, so a failure is never shown as "Coming Soon". In the
+   * browser the list is fetched again after hydration and replaces it.
+   */
+  loadFailed = false;
 
   /** True while the list on screen is the one the route resolver provided. */
   private showingResolved = false;
@@ -66,12 +73,18 @@ export class FaqsComponent implements OnInit {
     private router: Router, private seo: SeoService) {
     this.isAdmin = this.router.url.startsWith('/admin')
   }
+
+  /** A category that loaded and has no questions yet. */
+  get showComingSoon(): boolean {
+    return this.faqsLoaded && !this.loadFailed && !this.faqs.length;
+  }
   ngOnInit(): void {
     // The route resolver has already fetched this page of FAQs for the
     // server render. Using it avoids fetching the same rows a second time
-    // and re-rendering the list underneath the reader.
+    // and re-rendering the list underneath the reader — an empty category
+    // included. After a failure the page tries once more itself.
     const resolved = this.route.snapshot.data['faqs'];
-    if (resolved?.faqs?.length) {
+    if (resolved && !resolved.failed) {
       this.faqs = resolved.faqs;
       this.totalCount = resolved.totalCount || this.faqs.length;
       this.faqsLoaded = true;
@@ -102,6 +115,7 @@ export class FaqsComponent implements OnInit {
         this.faqs = res.faqs || [];
         this.totalCount = res.totalCount || 0;
         this.faqsLoaded = true;
+        this.loadFailed = false;
 
         setTimeout(() => {
           const questions = this.el.nativeElement.querySelectorAll('.faq-question');
@@ -113,12 +127,11 @@ export class FaqsComponent implements OnInit {
           });
         }, 100)
       },
-      // A category the API cannot serve reads the same as one with nothing in
-      // it yet: an empty list, and the "Coming Soon" note below it.
       error: () => {
         this.faqs = [];
         this.totalCount = 0;
         this.faqsLoaded = true;
+        this.loadFailed = true;
       }
     })
   }

@@ -1,6 +1,10 @@
 import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { DOCUMENT, isPlatformServer } from '@angular/common';
 import { Title } from '@angular/platform-browser';
+import { siteBaseSchema } from '../utils/schema';
+
+/** Shown beside a shared link when the page has no picture of its own. */
+const SITE_SHARE_IMAGE = 'https://www.ytcreator.in/assets/Yt%20Creator%20Icon.png';
 
 @Injectable({ providedIn: 'root' })
 export class SeoService {
@@ -30,8 +34,9 @@ export class SeoService {
     if (!description) return;
 
     // Strip any markup the editor left in the summary — a meta description is
-    // plain text, and tags would show up verbatim in search results.
-    const text = description.replace(/<[^>]*>/g, '').trim();
+    // plain text, and tags would show up verbatim in search results. Line
+    // breaks from a multi-paragraph summary are collapsed to spaces.
+    const text = description.replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
     if (!text) return;
 
     let tag = this.document.querySelector('meta[name="description"]');
@@ -43,6 +48,10 @@ export class SeoService {
     }
 
     tag.setAttribute('content', text);
+
+    // The same text under a shared link.
+    this.upsertMeta('property', 'og:description', text);
+    this.upsertMeta('name', 'twitter:description', text);
   }
 
   /**
@@ -50,8 +59,7 @@ export class SeoService {
    *
    * Facebook, LinkedIn and WhatsApp read og:title when someone shares a URL —
    * their share dialogs accept no title of their own, so without this the post
-   * appears as a bare link. Only the title is published: no description or
-   * image, so the card stays a plain titled link.
+   * appears as a bare link.
    */
   setShareTitle(title: string) {
     if (!title) return;
@@ -84,23 +92,35 @@ export class SeoService {
     }
 
     tag.setAttribute('href', url);
+
+    // A shared link names the same URL, so shares of a tracking or filter
+    // variant still count toward the page itself.
+    this.upsertMeta('property', 'og:url', url);
+  }
+
+  /**
+   * What a shared link is: 'article' for a post or a guide, 'website' for
+   * everything else.
+   */
+  setShareType(type: 'article' | 'website') {
+    this.upsertMeta('property', 'og:type', type);
   }
 
   /**
    * The picture a platform shows beside a shared link.
    *
-   * Passing null removes the tags, which matters in a single-page app: the
-   * head persists across navigation, so without this the previous article's
-   * image would stay attached to the next page shared.
+   * Passing null falls back to the site logo, which matters in a single-page
+   * app: the head persists across navigation, so without resetting it the
+   * previous article's image would stay attached to the next page shared.
    *
    * The URL must be absolute — a crawler has no page to resolve a relative
    * path against.
    */
   setShareImage(url: string | null) {
     if (!url) {
-      this.removeMeta('property', 'og:image');
-      this.removeMeta('name', 'twitter:image');
-      // Back to a plain card: a large-image card with no image renders badly.
+      this.upsertMeta('property', 'og:image', SITE_SHARE_IMAGE);
+      this.upsertMeta('name', 'twitter:image', SITE_SHARE_IMAGE);
+      // A plain card: a logo is not worth the wide large-image preview.
       this.upsertMeta('name', 'twitter:card', 'summary');
       return;
     }
@@ -111,6 +131,20 @@ export class SeoService {
     // Without this Twitter/X shows a thumbnail beside the text rather than
     // the wide preview the image is worth.
     this.upsertMeta('name', 'twitter:card', 'summary_large_image');
+  }
+
+  /**
+   * The robots tag, written for every page so a noindex never carries over on
+   * navigation.
+   *
+   * noindex keeps a page out of search results (a placeholder, a sign-up
+   * form) while still letting crawlers follow its links. Every other page
+   * allows a large image preview, which Google otherwise limits to a
+   * thumbnail in results and Discover.
+   */
+  setNoIndex(noindex: boolean) {
+    this.upsertMeta('name', 'robots',
+      noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large');
   }
 
   private removeMeta(attr: string, key: string) {
@@ -142,13 +176,15 @@ export class SeoService {
     this.setShareTitle(shareTitle || title);
   }
 
+  /**
+   * The page's JSON-LD: the site-wide entities plus the page's own, built
+   * with the functions in utils/schema.ts.
+   */
+  setPageSchema(pageEntities: any[]) {
+    this.setSchema([...siteBaseSchema(), ...pageEntities]);
+  }
+
   setSchema(schema: any) {
-
-    const existing = this.document.getElementById('schema-org');
-    if (existing) {
-      existing.remove();
-    }
-
     const script = this.document.createElement('script');
     script.type = 'application/ld+json';
     script.id = 'schema-org';
@@ -157,13 +193,19 @@ export class SeoService {
     // the JSON-LD shows up after hydration but is missing from View Page Source.
     script.appendChild(this.document.createTextNode(JSON.stringify(schema)));
 
-    if (isPlatformServer(this.platformId)) {
+    // The old block is removed at the moment the new one goes in, not before
+    // the deferral: removing it early let two calls in the same tick each
+    // append a block, leaving the page with duplicate JSON-LD.
+    const replace = () => {
+      this.document.getElementById('schema-org')?.remove();
       this.document.head.appendChild(script);
+    };
+
+    if (isPlatformServer(this.platformId)) {
+      replace();
     } else {
       // Defer past hydration so we don't fight Angular's DOM reconciliation.
-      setTimeout(() => {
-        this.document.head.appendChild(script);
-      });
+      setTimeout(replace);
     }
   }
 }

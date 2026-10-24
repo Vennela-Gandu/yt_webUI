@@ -49,8 +49,9 @@ export class FaqResolver {
         totalCount: res?.totalCount || 0
       })),
       // An API failure leaves the page empty rather than publishing invented
-      // questions and answers into the FAQ structured data.
-      catchError(() => of({ faqs: [], totalCount: 0 }))
+      // questions and answers into the FAQ structured data. failed tells it
+      // apart from a category with no questions yet, so the page can say which.
+      catchError(() => of({ faqs: [], totalCount: 0, failed: true }))
     );
   }
 }

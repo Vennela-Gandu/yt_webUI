@@ -1,4 +1,4 @@
-import { Component, OnInit } from '@angular/core';
+import { Component, Inject, OnInit, PLATFORM_ID } from '@angular/core';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { PostService } from '../post.service';
 import { EquipmentService } from '../services/equipment.service';
@@ -6,7 +6,8 @@ import { AuthorService, Author } from '../services/author.service';
 import { SeoService } from '../services/seo.service';
 import { toSlug } from '../utils/slug.util';
 import { withPostDates } from '../utils/date.util';
-import { CommonModule } from '@angular/common';
+import { authorProfileSchema, pageUrlFor } from '../utils/schema';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
 
 /**
  * One author's public page at /author/<slug>: their profile, then everything
@@ -30,6 +31,7 @@ export class AuthorComponent implements OnInit {
   notFound = false;
 
   constructor(
+    @Inject(PLATFORM_ID) private platformId: Object,
     private route: ActivatedRoute,
     private router: Router,
     private postService: PostService,
@@ -37,6 +39,20 @@ export class AuthorComponent implements OnInit {
     private authorService: AuthorService,
     private seo: SeoService
   ) { }
+
+  /**
+   * On the server a missing author may only mean the lookup failed, and that
+   * HTML is what crawlers read. So the server sends the loading note, and
+   * "Author not found" waits for the browser's own lookup to confirm it.
+   */
+  get showLoader(): boolean {
+    return this.isLoading ||
+      (!isPlatformBrowser(this.platformId) && this.notFound);
+  }
+
+  get showNotFound(): boolean {
+    return isPlatformBrowser(this.platformId) && this.notFound;
+  }
 
   ngOnInit(): void {
     // Re-read on param change so /author/a -> /author/b works without a
@@ -52,6 +68,10 @@ export class AuthorComponent implements OnInit {
     this.author = null;
     this.posts = [];
     this.equipment = [];
+
+    // Site-wide JSON-LD only until the author loads, so the previous page's
+    // entities are never left attached to this one — or to a missing author.
+    this.seo.setPageSchema([]);
 
     if (!slug) {
       this.isLoading = false;
@@ -69,6 +89,8 @@ export class AuthorComponent implements OnInit {
           author.bio || `Articles and equipment guides by ${author.name} on YT Creator.`,
           author.name
         );
+
+        this.seo.setPageSchema(authorProfileSchema(author, pageUrlFor(this.router.url)));
 
         this.loadContent(author.name);
       },

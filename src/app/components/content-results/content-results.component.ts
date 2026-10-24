@@ -21,9 +21,10 @@ export class ContentResultsComponent {
       this.copyToClipboard(this.content.hashtags.join(' '));
     }
   }
+  /** One question per line, so they paste as a list rather than one run-on line. */
   copyAllFaqs() {
     if (this.content) {
-      this.copyToClipboard(this.content.faqs.join(' '));
+      this.copyToClipboard(this.content.faqs.join('\n'));
     }
   }
   copyAllKeywords() {

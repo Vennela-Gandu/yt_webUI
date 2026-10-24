@@ -14,7 +14,9 @@ export interface ContentResponse {
   description: string;
   keywords: string[];
   hashtags: string[];
-  faqs: FAQ[];
+  // Questions only, as plain text: the API returns List<string> for these
+  // (ContentResponse.Faqs), not question/answer pairs.
+  faqs: string[];
   captions: string[];
 
   trendingMusic: TrendingMusic[]

@@ -1,4 +1,8 @@
 <h1 class="page-title blog-heading">YT Creator Blog</h1>
+<p class="blog-intro">
+  Practical YouTube and creator insights covering SEO, content strategy, video
+  production, social media updates, creator tools and platform changes.
+</p>
 <div class="search-box">
   <input type="text"
          [(ngModel)]="searchQuery"
@@ -13,7 +17,16 @@
   <!-- LEFT: BLOG POSTS -->
   <div class="blog-posts">
 
-    <div *ngFor="let post of posts" class="post-card" (click)="openPost(post.slug)">
+    <div *ngFor="let post of posts; let i = index" class="post-card" (click)="openPost(post.slug)">
+      <!-- The post's featured image, when it has one. Fixed 16:9 box so the
+           list does not jump as images load; only the first loads eagerly. -->
+      <img *ngIf="post.featuredImage"
+           class="post-image"
+           [src]="post.featuredImage"
+           [alt]="post.title"
+           width="800" height="450"
+           [attr.loading]="i === 0 ? 'eager' : 'lazy'"
+           decoding="async" />
 
       <!-- A real link, so the post is reachable by keyboard and by a crawler;
            the whole card stays clickable for pointer users. -->
@@ -62,8 +75,12 @@
 
     <app-inline-loader *ngIf="isLoading" text="Loading articles…"></app-inline-loader>
 
-    <p *ngIf="!isLoading && posts.length === 0" class="empty">
+    <p *ngIf="showNoPosts" class="empty">
       No posts found for this category
+    </p>
+
+    <p *ngIf="loadFailed" class="empty">
+      Articles couldn't be loaded right now. Please refresh the page in a moment.
     </p>
 
   </div>
@@ -85,24 +102,26 @@
   </aside>
 
 </div>
-<div class="pagination" *ngIf="totalPages > 1">
+<!-- Real links (/blog?page=2), so a crawler can reach every page of the list;
+     the server renders whichever page a link names. -->
+<nav class="pagination blog-pagination" *ngIf="totalPages > 1" aria-label="Blog pages">
 
-  <button (click)="goToPage(currentPage - 1)"
-          [disabled]="currentPage === 1">
-    Prev
-  </button>
+  <a *ngIf="currentPage > 1"
+     [routerLink]="[]" [queryParams]="pageQuery(currentPage - 1)"
+     queryParamsHandling="merge" rel="prev">Prev</a>
+  <span *ngIf="currentPage === 1" class="disabled" aria-disabled="true">Prev</span>
 
-  <button *ngFor="let p of [].constructor(totalPages); let i = index"
-          (click)="goToPage(i + 1)"
-          [class.active]="currentPage === i + 1">
-    {{ i + 1 }}
-  </button>
+  <a *ngFor="let p of pageNumbers"
+     [routerLink]="[]" [queryParams]="pageQuery(p)"
+     queryParamsHandling="merge"
+     [class.active]="currentPage === p"
+     [attr.aria-current]="currentPage === p ? 'page' : null">{{ p }}</a>
 
-  <button (click)="goToPage(currentPage + 1)"
-          [disabled]="currentPage === totalPages">
-    Next
-  </button>
-</div>
+  <a *ngIf="currentPage < totalPages"
+     [routerLink]="[]" [queryParams]="pageQuery(currentPage + 1)"
+     queryParamsHandling="merge" rel="next">Next</a>
+  <span *ngIf="currentPage >= totalPages" class="disabled" aria-disabled="true">Next</span>
+</nav>
 
 <!-- Where to go next. The link to this page is dropped automatically. -->
 <app-explore-links></app-explore-links>

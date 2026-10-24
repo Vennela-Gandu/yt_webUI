@@ -1,8 +1,8 @@
 <div class="author-page">
 
-  <p class="state" *ngIf="isLoading">Loading author...</p>
+  <p class="state" *ngIf="showLoader">Loading author...</p>
 
-  <div class="state not-found" *ngIf="notFound">
+  <div class="state not-found" *ngIf="showNotFound">
     <h1 class="page-title">Author not found</h1>
     <p>This author page is not available.</p>
     <a routerLink="/author">← See all authors</a>

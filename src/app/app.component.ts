@@ -4,14 +4,13 @@ import { ContentResponse } from './models/content.model';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { SeoService } from './services/seo.service';
 import { filter } from 'rxjs';
-import { SOCIAL_PROFILE_URLS } from './utils/social-links';
 import { DEFAULT_PAGE_META, pageMetaFor } from './utils/page-meta';
 import { HOME_FAQS } from './utils/home-faqs';
-
-const SITE_URL = 'https://www.ytcreator.in/';
-const SITE_NAME = 'YT Creator';
-const SITE_DESCRIPTION = 'AI-powered YouTube creator toolkit: SEO, content ideas, captions, analytics.';
-const LOGO_URL = 'https://www.ytcreator.in/assets/Yt%20Creator%20Icon.webp';
+import { AuthorService } from './services/author.service';
+import { blogListPageOf, blogViewKey } from './utils/blog-page.util';
+import {
+  SITE_URL, articleSchema, authorPageUrl, blogListSchema, breadcrumbSchema, faqSchema, pageUrlFor
+} from './utils/schema';
 
 @Component({
   selector: 'app-root',
@@ -25,6 +24,7 @@ export class AppComponent implements OnInit {
   constructor(private router: Router,
     private route: ActivatedRoute,
     private seo: SeoService,
+    private authorService: AuthorService,
     @Inject(PLATFORM_ID) private platformId: Object,
     @Inject(DOCUMENT) private document: Document) { }
 
@@ -106,7 +106,21 @@ export class AppComponent implements OnInit {
    */
   private applyPageMeta() {
     const meta = pageMetaFor(this.router.url) || DEFAULT_PAGE_META;
-    this.seo.setPageMeta(meta.title, meta.description);
+
+    // Routes marked meta: 'component' (a blog category) set their own title
+    // and description, and can do so before this runs — the category list is
+    // already cached by the route resolver — so setting them here would
+    // overwrite the page's own.
+    const data = this.deepestRoute().snapshot.data;
+    if (data['meta'] !== 'component') {
+      // Page 2 onwards of the blog list says so, so each page has its own title.
+      const page = blogListPageOf(this.router.url);
+      this.seo.setPageMeta(page > 1 ? `${meta.title} – Page ${page}` : meta.title,
+        meta.description);
+    }
+
+    this.seo.setNoIndex(!!meta.noindex);
+    this.seo.setShareType(data['ogType'] || 'website');
     this.seo.setCanonical(this.canonicalUrl());
 
     // Cleared on every navigation so a previous article's picture is not
@@ -121,17 +135,29 @@ export class AppComponent implements OnInit {
    * Set here rather than per page because a canonical follows the route, not
    * the record a page loads — so the pages that publish their own title and
    * description (a post, an equipment guide, an author) need nothing extra.
-   *
-   * Query strings and fragments are dropped: they select a view of a page — a
-   * filter, a page number, a campaign tag — rather than a different page, and
-   * a canonical that carried them would defeat the point of having one.
    */
   private canonicalUrl(): string {
-    const path = this.router.url.split('#')[0].split('?')[0];
-    // SITE_URL already ends in a slash, so the leading one is dropped here.
-    return SITE_URL + path.replace(/^\/+/, '');
+    return pageUrlFor(this.router.url);
   }
 
+  /** The route that rendered the page, whose data describes it. */
+  private deepestRoute(): ActivatedRoute {
+    let route = this.route.root;
+    while (route.firstChild) {
+      route = route.firstChild;
+    }
+    return route;
+  }
+
+  /**
+   * The JSON-LD for pages whose data the route provides.
+   *
+   * Routes marked schema: 'component' (an equipment guide, an author) load
+   * their own record and publish their own JSON-LD with
+   * SeoService.setPageSchema. They are skipped here: in the browser their
+   * record can arrive from the server's transfer cache before this runs, and
+   * setting the site-wide schema now would overwrite theirs.
+   */
   handleRoute(current: ActivatedRoute) {
 
     if (current.firstChild) {
@@ -140,21 +166,44 @@ export class AppComponent implements OnInit {
     }
 
     const type = current.snapshot.data['schema'];
+    if (type === 'component') return;
+
+    // The resolved blog list, only when it is the view this URL shows: after
+    // a page change in the browser the resolver does not run again, and the
+    // route still holds the previous page's posts.
+    const blogs = current.snapshot.data['blogs'];
+    const currentBlogs = blogs?.view ===
+      blogViewKey(current.snapshot.params['slug'], blogListPageOf(this.router.url)) ? blogs : null;
+
     let pageEntities: any[] = [];
 
     switch (type) {
       case 'home':
         // Built from the same list the home page renders, so the markup can
         // never advertise a question the page does not actually answer.
-        pageEntities = this.faqSchema(HOME_FAQS);
+        pageEntities = faqSchema(HOME_FAQS);
         break;
 
       case 'bloglist':
-        pageEntities = this.blogListSchema();
+        pageEntities = blogListSchema(currentBlogs?.posts || []);
         break;
 
       case 'post':
-        pageEntities = this.postSchema(current.snapshot.data['post']);
+        const post = current.snapshot.data['post'];
+        if (!post) break;
+
+        pageEntities = [
+          ...articleSchema('BlogPosting', post, this.canonicalUrl(),
+            post.authorName ? authorPageUrl(this.authorService.slugFor(post.authorName)) : null,
+            // The categories the article shows in its byline.
+            (post.categories || []).map((c: any) => c.name)),
+          // The same trail the article shows above its title.
+          ...breadcrumbSchema([
+            { name: 'Home', url: SITE_URL },
+            { name: 'Blog', url: `${SITE_URL}blog` },
+            { name: post.title }
+          ])
+        ];
         break;
 
       case 'faq':
@@ -169,109 +218,21 @@ export class AppComponent implements OnInit {
           faqsArray = rawFaqs.items;
         }
 
-        pageEntities = this.faqSchema(faqsArray);
+        pageEntities = faqSchema(faqsArray);
         break;
     }
 
-    this.seo.setSchema([...this.siteBaseSchema(), ...pageEntities]);
-  }
+    this.seo.setPageSchema(pageEntities);
 
-  siteBaseSchema(): any[] {
-    return [
-      {
-        "@context": "https://schema.org",
-        "@type": "Organization",
-        "@id": `${SITE_URL}#organization`,
-        "name": SITE_NAME,
-        "url": SITE_URL,
-        "logo": {
-          "@type": "ImageObject",
-          "url": LOGO_URL
-        },
-        // The brand's own profiles. Search engines use sameAs to tie these
-        // accounts to this site as one entity — the same list the header and
-        // footer icons link to.
-        "sameAs": SOCIAL_PROFILE_URLS,
-        "contactPoint": {
-          "@type": "ContactPoint",
-          "contactType": "customer support",
-          "url": `${SITE_URL}contactus`
-          // TODO: add telephone or email here — Google's Organization rich result requires one of them.
-        }
-      },
-      {
-        "@context": "https://schema.org",
-        "@type": "WebSite",
-        "@id": `${SITE_URL}#website`,
-        "name": SITE_NAME,
-        // The domain spelling, declared as an alternate so Google can tie it to
-        // the name above rather than falling back to showing 'ytcreator.in'.
-        "alternateName": "ytcreator.in",
-        "url": SITE_URL,
-        "description": SITE_DESCRIPTION,
-        "inLanguage": "en",
-        "publisher": { "@id": `${SITE_URL}#organization` },
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": {
-            "@type": "EntryPoint",
-            "urlTemplate": `${SITE_URL}blog?search={search_term_string}`
-          },
-          "query-input": "required name=search_term_string"
-        }
-      }
-    ];
-  }
-
-  blogListSchema(): any[] {
-    return [{
-      "@context": "https://schema.org",
-      "@type": "Blog",
-      "name": "YouTube Creator Blog",
-      "url": `${SITE_URL}blog`,
-      "description": "Latest YouTube tips, SEO strategies and content ideas",
-      "publisher": { "@id": `${SITE_URL}#organization` }
-    }];
-  }
-
-  postSchema(post: any): any[] {
-    if (!post) return [];
-
-    return [{
-      "@context": "https://schema.org",
-      "@type": "Article",
-      "headline": post.title,
-      "description": post.shortDescription,
-      "datePublished": post.publishedDate,
-      // Reflect a later edit so search results can show the post as updated.
-      "dateModified": post.updatedDate || post.publishedDate,
-      "author": {
-        "@type": "Person",
-        "name": post.authorName || SITE_NAME
-      },
-      "publisher": { "@id": `${SITE_URL}#organization` },
-      "mainEntityOfPage": {
-        "@type": "WebPage",
-        "@id": `${SITE_URL}blog/${post.postID}`
-      }
-    }];
-  }
-
-  faqSchema(faqs: any[]): any[] {
-    if (!faqs || faqs.length === 0) return [];
-
-    return [{
-      "@context": "https://schema.org",
-      "@type": "FAQPage",
-      "mainEntity": faqs.map(f => ({
-        "@type": "Question",
-        "name": f.question,
-        "acceptedAnswer": {
-          "@type": "Answer",
-          "text": f.answer
-        }
-      }))
-    }];
+    // A listing that loaded and came back empty — a blog or FAQ category
+    // with nothing in it yet — is a placeholder page: kept out of search
+    // results until it has content. Set here, after applyPageMeta has
+    // written this page's robots tag. A failed load is not treated as empty.
+    const listing = currentBlogs || current.snapshot.data['faqs'];
+    const rows = listing?.posts ?? listing?.faqs;
+    if (listing && !listing.failed && Array.isArray(rows) && rows.length === 0) {
+      this.seo.setNoIndex(true);
+    }
   }
 
 }

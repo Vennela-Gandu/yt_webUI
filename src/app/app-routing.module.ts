@@ -159,11 +159,15 @@ const routes: Routes = [
     // One author: profile plus everything they published. Linked from the
     // byline on the blog list, a post, and an equipment guide.
     path: 'author/:name',
-    loadComponent: () => import('./author/author.component').then(m => m.AuthorComponent)
+    loadComponent: () => import('./author/author.component').then(m => m.AuthorComponent),
+    // The component publishes its own JSON-LD once the author loads.
+    data: { schema: 'component' }
   },
   {
     path: 'equipment-detail/:title',
-    component: EquipmentDetailComponent
+    component: EquipmentDetailComponent,
+    // The component publishes its own JSON-LD once the guide loads.
+    data: { schema: 'component', ogType: 'article' }
   },
   {
     path: 'analysis',
@@ -222,13 +226,15 @@ const routes: Routes = [
     // so the two never match the same URL.
     path: 'blog/:slug',
     component: BlogComponent,
-    resolve: { blogs: BlogListResolver }
+    resolve: { blogs: BlogListResolver },
+    // The component titles the page after the category it shows.
+    data: { meta: 'component' }
   },
   {
     path: 'blog/:title/:id',
     component: PostDetailComponent,
     resolve: { post: PostResolver },
-    data: { schema: 'post' }
+    data: { schema: 'post', ogType: 'article' }
   },
   // Blog filtered by category (optional, SEO friendly)
   

@@ -1,7 +1,7 @@
 import { NgModule } from '@angular/core';
 import { BrowserModule, provideClientHydration, withEventReplay } from '@angular/platform-browser';
 
-import { HTTP_INTERCEPTORS, provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { HTTP_INTERCEPTORS, provideHttpClient, withFetch, withInterceptorsFromDi } from '@angular/common/http';
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
@@ -89,7 +89,16 @@ import { EquipmentDetailComponent } from './equipment-detail/equipment-detail.co
     bootstrap: [AppComponent], imports: [BrowserModule,
         AppRoutingModule,
     FormsModule],
-  providers: [provideHttpClient(withInterceptorsFromDi()),
+  providers: [
+    // withFetch() makes the server render call the API with the platform
+    // fetch, not the xhr2 shim — the same client as the sitemap proxy in
+    // server.ts. Do not remove it. Without it the live server's API calls
+    // fail on and off (seen repeatedly on 2026-09-27: every page shipped
+    // with no articles, equipment or FAQs, while the sitemap, calling the
+    // same API with fetch at the same moment, worked). ServerRequestInterceptor
+    // adds the User-Agent that goes with it. A local build cannot show this —
+    // xhr2 works from a home connection — so check the live server's HTML.
+    provideHttpClient(withFetch(), withInterceptorsFromDi()),
     {
       provide: HTTP_INTERCEPTORS,
       useClass: LoaderInterceptor,

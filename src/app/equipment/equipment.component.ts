@@ -33,6 +33,21 @@ export class EquipmentComponent implements OnInit {
   /** True while a page is in flight, so the list can say so. */
   isLoading = true;
 
+  /**
+   * On the server an empty list may only mean the lookup failed, and that
+   * HTML is what crawlers read. So the server sends the loader, and "No
+   * equipment found" waits for the browser's own lookup to confirm it.
+   */
+  get showLoader(): boolean {
+    return this.isLoading ||
+      (!isPlatformBrowser(this.platformId) && this.equipments.length === 0);
+  }
+
+  get showNoEquipment(): boolean {
+    return isPlatformBrowser(this.platformId) &&
+      !this.isLoading && this.equipments.length === 0;
+  }
+
   /** Debounce handle: a keystroke must not mean a request. */
   private searchTimer: any = null;
 

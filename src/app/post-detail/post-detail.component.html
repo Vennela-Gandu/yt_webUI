@@ -2,7 +2,30 @@
 <div class="blog-layout">
   <app-inline-loader *ngIf="isLoading && !post" text="Loading article…"></app-inline-loader>
 
+  <!-- How a load without an article ended; see notFound / loadFailed. -->
+  <div class="not-found" *ngIf="notFound">
+    <h1>Article not found</h1>
+    <p>This article may have been moved or removed.</p>
+    <a routerLink="/blog">← Back to the blog</a>
+  </div>
+
+  <div class="not-found" *ngIf="loadFailed">
+    <h1>This article couldn't be loaded right now</h1>
+    <p>Please refresh the page in a moment.</p>
+    <a routerLink="/blog">← Back to the blog</a>
+  </div>
+
   <div class="blog-detail-wrapper" *ngIf="post">
+
+    <!-- BREADCRUMB: the same trail as an equipment guide, and the one the
+         BreadcrumbList JSON-LD describes (AppComponent). -->
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a routerLink="/">Home</a>
+      <span>›</span>
+      <a routerLink="/blog">Blog</a>
+      <span>›</span>
+      <span>{{ post.title }}</span>
+    </nav>
 
     <!-- TITLE -->
     <h1 class="blog-title">
@@ -23,6 +46,15 @@
 
       <span class="updated" *ngIf="post.wasUpdated">
         Updated {{ post.updatedDate | date:'dd MMM yyyy, hh:mm a':'+0530' }} IST
+      </span>
+
+      <!-- The categories the post is filed under, each linking to its list.
+           The BlogPosting JSON-LD names the same ones as articleSection. -->
+      <span class="post-categories" *ngIf="post.categories?.length">
+        In
+        <ng-container *ngFor="let c of post.categories; let last = last">
+          <a [routerLink]="['/blog', c.slug]">{{ c.name }}</a><ng-container *ngIf="!last">, </ng-container>
+        </ng-container>
       </span>
     </div>
     <!-- KEYWORDS -->

@@ -10,6 +10,7 @@ import { shareImageFor } from '../utils/share-image';
 import { SeoService } from '../services/seo.service';
 import { AuthorService } from '../services/author.service';
 import { ReactionsService, ReactionType } from '../services/reactions.service';
+import { postCategoriesOf } from '../utils/post-categories.util';
 
 @Component({
   selector: 'app-post-detail',
@@ -22,6 +23,16 @@ export class PostDetailComponent implements OnInit {
 
   /** True until the article arrives, so the page shows a spinner not a blank. */
   isLoading = true;
+
+  /**
+   * How a load that brought no article ended, so the page never stays on
+   * "Loading article…" — which a crawler would read as the article itself.
+   * notFound: the API answered 404 (a wrong id, a deleted post, or one
+   * scheduled for later). loadFailed: the API could not be reached; in the
+   * browser the page fetches again after hydration and replaces the message.
+   */
+  notFound = false;
+  loadFailed = false;
   categories: any[] = [];
   searchQuery: string = '';
   content!: SafeHtml;
@@ -233,19 +244,46 @@ export class PostDetailComponent implements OnInit {
   }
 
    getPostById(id: number) {
-    this.service.getPostById(id)
-      .subscribe(async res => {
-        this.setPost(res);
+    // publishedOnly: a scheduled post must not be readable by URL before its
+    // time. Same request as PostResolver's, so the browser reuses the
+    // server's response instead of fetching it again.
+    this.service.getPostById(id, true)
+      .subscribe({
+        next: res => this.setPost(res),
+        error: err => {
+          this.isLoading = false;
+          if (err?.status === 404) {
+            this.markNotFound();
+          } else {
+            this.loadFailed = true;
+          }
+        }
       });
+  }
+
+  /** A missing article is shown as such, and kept out of search results. */
+  private markNotFound() {
+    this.notFound = true;
+    this.seo.setPageMeta('Article not found | YT Creator',
+      'This article may have been moved or removed.');
+    this.seo.setNoIndex(true);
   }
 
   private async setPost(res: any) {
     this.isLoading = false;
-    if (!res) return;
+    if (!res) {
+      this.markNotFound();
+      return;
+    }
 
     // Real Date objects (the API sends UTC without a suffix) plus the
     // wasUpdated flag the byline needs.
-    this.post = withPostDates(res);
+    this.post = withPostDates({
+      ...res,
+      // PostResolver names the categories; a post fetched here instead is
+      // matched against the sidebar's list, if it has arrived.
+      categories: res.categories ?? postCategoriesOf(res, this.categories)
+    });
 
     // The post supplies its own title and description, overriding the route
     // default AppComponent applied on navigation.

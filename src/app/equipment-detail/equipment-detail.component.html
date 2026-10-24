@@ -138,11 +138,11 @@
 
 <!-- NOT FOUND -->
 <!-- Loading, then either the guide above or this. The not-found message
-     waits for isLoading so it is never shown about a guide that is simply
-     still on its way. -->
-<app-inline-loader *ngIf="isLoading" text="Loading guide…"></app-inline-loader>
+     is never shown about a guide still on its way, nor sent by the server
+     (see showNotFound). -->
+<app-inline-loader *ngIf="showLoader" text="Loading guide…"></app-inline-loader>
 
-<div class="not-found" *ngIf="!isLoading && !equipment">
+<div class="not-found" *ngIf="showNotFound">
   <h2>Equipment not found</h2>
   <a routerLink="/equipment">← Back to Equipment</a>
 </div>

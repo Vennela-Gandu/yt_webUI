@@ -1,9 +1,8 @@
 /**
  * The FAQs shown on the home page.
  *
- * They live here rather than inside HomeComponent because AppComponent builds
- * the FAQPage JSON-LD from this same list: the answers a reader sees and the
- * ones search engines are told about must never drift apart.
+ * The home page publishes no FAQPage JSON-LD for them: FAQPage is reserved
+ * for the FAQ section (/learninghub/faqs), and the home page is a WebPage.
  *
  * No isOpen flag — whether an entry is expanded is the component's business.
  */

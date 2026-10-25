@@ -35,6 +35,15 @@
       {{ equipment.shortDescription }}
     </p>
 
+    <!-- The reviewer's score. The Product/Review JSON-LD publishes the same
+         value as its reviewRating, so search results can show it as stars. -->
+    <p class="our-rating" *ngIf="equipment.rating">
+      Our rating:
+      <span class="stars" aria-hidden="true"><span class="stars-fill"
+            [style.width.%]="equipment.rating * 20">★★★★★</span>★★★★★</span>
+      <strong>{{ equipment.rating }} / 5</strong>
+    </p>
+
     <div class="meta">
       <span>{{ equipment.category }}</span>
       <span>•</span>

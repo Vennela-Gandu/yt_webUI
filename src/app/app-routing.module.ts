@@ -36,12 +36,13 @@ import { BlogListResolver } from './services/blog-list.resolver';
 const routes: Routes = [
   {
     path: '',
-    component: HomeComponent,
-    data: { schema: 'home' }
+    component: HomeComponent
   },
   {
     path: 'youtubeseo',
-    component: YtseoComponent
+    component: YtseoComponent,
+    // A free tool: WebApplication JSON-LD (AppComponent.handleRoute).
+    data: { schema: 'tool', toolName: 'YouTube SEO Tool', toolCategory: 'BusinessApplication' }
   },
   {
     path: 'socialmedia',
@@ -49,7 +50,8 @@ const routes: Routes = [
     children: [
       {
         path: 'captiongenerator',
-        component: CaptiongeneratorComponent
+        component: CaptiongeneratorComponent,
+        data: { schema: 'tool', toolName: 'Caption & Hashtag Generator', toolCategory: 'BusinessApplication' }
       },
 
       {
@@ -142,13 +144,16 @@ const routes: Routes = [
     component: EquipmentComponent,
     // 'full' so /equipment/<category> reaches the route below instead of
     // matching here with an unconsumed segment.
-    pathMatch: 'full'
+    pathMatch: 'full',
+    // The component publishes its CollectionPage JSON-LD once the guides load.
+    data: { schema: 'component' }
   },
   {
     // One equipment category, e.g. /equipment/dslr-mirrorless-cameras.
     // Same component: the slug just narrows what it lists.
     path: 'equipment/:category',
-    component: EquipmentComponent
+    component: EquipmentComponent,
+    data: { schema: 'component' }
   },
   {
     // Everyone who writes for the site.
@@ -227,8 +232,9 @@ const routes: Routes = [
     path: 'blog/:slug',
     component: BlogComponent,
     resolve: { blogs: BlogListResolver },
-    // The component titles the page after the category it shows.
-    data: { meta: 'component' }
+    // The component titles the page after the category it shows; the
+    // CollectionPage JSON-LD is named after that title.
+    data: { meta: 'component', schema: 'bloglist' }
   },
   {
     path: 'blog/:title/:id',

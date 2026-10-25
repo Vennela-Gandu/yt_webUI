@@ -290,3 +290,32 @@
     flex-wrap: wrap;
   }
 }
+
+/* "Our rating": five grey stars with a gold copy over them, clipped to the
+   score — 4.5 / 5 fills 90% of the row. */
+.our-rating {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 15px;
+  color: #334155;
+}
+
+  .our-rating .stars {
+    position: relative;
+    display: inline-block;
+    font-size: 18px;
+    line-height: 1;
+    letter-spacing: 2px;
+    color: #cbd5e1;
+  }
+
+  .our-rating .stars-fill {
+    position: absolute;
+    top: 0;
+    left: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    color: #f59e0b;
+  }

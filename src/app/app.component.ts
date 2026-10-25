@@ -5,11 +5,11 @@ import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { SeoService } from './services/seo.service';
 import { filter } from 'rxjs';
 import { DEFAULT_PAGE_META, pageMetaFor } from './utils/page-meta';
-import { HOME_FAQS } from './utils/home-faqs';
 import { AuthorService } from './services/author.service';
 import { blogListPageOf, blogViewKey } from './utils/blog-page.util';
 import {
-  SITE_URL, articleSchema, authorPageUrl, blogListSchema, breadcrumbSchema, faqSchema, pageUrlFor
+  SITE_URL, articleSchema, authorPageUrl, blogListSchema, breadcrumbSchema, faqSchema, pageUrlFor,
+  webApplicationSchema, webPageSchema
 } from './utils/schema';
 
 @Component({
@@ -152,7 +152,7 @@ export class AppComponent implements OnInit {
   /**
    * The JSON-LD for pages whose data the route provides.
    *
-   * Routes marked schema: 'component' (an equipment guide, an author) load
+   * Routes marked schema: 'component' (the equipment list and guides, an author) load
    * their own record and publish their own JSON-LD with
    * SeoService.setPageSchema. They are skipped here: in the browser their
    * record can arrive from the server's transfer cache before this runs, and
@@ -178,14 +178,16 @@ export class AppComponent implements OnInit {
     let pageEntities: any[] = [];
 
     switch (type) {
-      case 'home':
-        // Built from the same list the home page renders, so the markup can
-        // never advertise a question the page does not actually answer.
-        pageEntities = faqSchema(HOME_FAQS);
+      case 'bloglist':
+        // Named after the page's own title, which a category page sets to
+        // its category ("YouTube Articles & Guides").
+        pageEntities = blogListSchema(this.seo.pageTitle(), this.canonicalUrl(),
+          currentBlogs?.posts || []);
         break;
 
-      case 'bloglist':
-        pageEntities = blogListSchema(currentBlogs?.posts || []);
+      case 'tool':
+        pageEntities = webApplicationSchema(current.snapshot.data['toolName'],
+          this.canonicalUrl(), this.seo.pageDescription(), current.snapshot.data['toolCategory']);
         break;
 
       case 'post':
@@ -193,7 +195,7 @@ export class AppComponent implements OnInit {
         if (!post) break;
 
         pageEntities = [
-          ...articleSchema('BlogPosting', post, this.canonicalUrl(),
+          ...articleSchema(post, this.canonicalUrl(),
             post.authorName ? authorPageUrl(this.authorService.slugFor(post.authorName)) : null,
             // The categories the article shows in its byline.
             (post.categories || []).map((c: any) => c.name)),
@@ -220,6 +222,13 @@ export class AppComponent implements OnInit {
 
         pageEntities = faqSchema(faqsArray);
         break;
+    }
+
+    // Every other page — the home page, the legal and company pages, a FAQ
+    // category with no questions yet, a missing article — is a plain WebPage.
+    if (!pageEntities.length) {
+      pageEntities = webPageSchema(this.seo.pageTitle(), this.canonicalUrl(),
+        this.seo.pageDescription());
     }
 
     this.seo.setPageSchema(pageEntities);

@@ -6,6 +6,7 @@ import { AuthorService } from '../services/author.service';
 import { toSlug } from '../utils/slug.util';
 import { SeoService } from '../services/seo.service';
 import { withPostDates } from '../utils/date.util';
+import { equipmentListSchema, pageUrlFor } from '../utils/schema';
 
 @Component({
   selector: 'app-equipment',
@@ -74,6 +75,10 @@ export class EquipmentComponent implements OnInit {
     // Loads (and caches) the name-to-slug map the bylines link with.
     this.authorService.names().subscribe();
 
+    // Site-wide JSON-LD only until the guides load, so the previous page's
+    // entities are never left attached to this one.
+    this.seo.setPageSchema([]);
+
     this.service.getCategories().subscribe(res => {
       this.categories = this.service.buildCategoryTree(res);
       this.applyCategoryFromUrl();
@@ -133,6 +138,11 @@ export class EquipmentComponent implements OnInit {
                 (p: any) => p.categoryID === c.parentCategoryID)?.name || ''))
         })
       );
+
+      // CollectionPage JSON-LD listing the guides now on screen, named after
+      // the page's title — a category page sets its own before loading.
+      this.seo.setPageSchema(equipmentListSchema(this.seo.pageTitle(),
+        pageUrlFor(this.router.url), this.equipments));
         }
       });
   }

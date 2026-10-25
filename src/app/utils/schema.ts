@@ -18,6 +18,7 @@ const SITE_DESCRIPTION = 'AI-powered YouTube creator toolkit: SEO, content ideas
 const LOGO_URL = 'https://www.ytcreator.in/assets/Yt%20Creator%20Icon.webp';
 
 const ORGANIZATION = { "@id": `${SITE_URL}#organization` };
+const WEBSITE = { "@id": `${SITE_URL}#website` };
 
 /**
  * The absolute URL for a router URL — the page's canonical address.
@@ -58,8 +59,11 @@ export function siteBaseSchema(): any[] {
       "contactPoint": {
         "@type": "ContactPoint",
         "contactType": "customer support",
-        "url": `${SITE_URL}contactus`
-        // TODO: add telephone or email here — Google's Organization rich result requires one of them.
+        "url": `${SITE_URL}contactus`,
+        // The address the site header shows; Google's Organization result
+        // needs an email or a telephone.
+        "email": "support@ytcreator.in",
+        "availableLanguage": "English"
       }
     },
     {
@@ -86,33 +90,159 @@ export function siteBaseSchema(): any[] {
   ];
 }
 
-/**
- * The blog index, listing the posts on the page being shown — the same rows
- * the route resolver hands the page, so only posts a reader can see appear.
+/*
+ * Page types, one per kind of page:
+ *   blog post               Article            (articleSchema)
+ *   blog list + categories  CollectionPage of Articles (blogListSchema)
+ *   equipment guide         Product + Review   (productReviewSchema)
+ *   equipment list          CollectionPage     (equipmentListSchema)
+ *   YouTube SEO, captions   WebApplication     (webApplicationSchema)
+ *   FAQ pages               FAQPage            (faqSchema)
+ *   author pages            ProfilePage        (authorProfileSchema)
+ *   everything else         WebPage            (webPageSchema)
  */
-export function blogListSchema(posts: any[]): any[] {
+
+/**
+ * A list page: a CollectionPage whose ItemList holds exactly the entries the
+ * page shows, in the order it shows them.
+ */
+function collectionPageSchema(name: string, pageUrl: string, items: any[]): any[] {
   return [{
     "@context": "https://schema.org",
-    "@type": "Blog",
-    "name": "YouTube Creator Blog",
-    "url": `${SITE_URL}blog`,
-    "description": "Latest YouTube tips, SEO strategies and content ideas",
+    "@type": "CollectionPage",
+    "@id": pageUrl,
+    "url": pageUrl,
+    "name": name,
+    "isPartOf": WEBSITE,
     "publisher": ORGANIZATION,
-    ...(posts?.length ? {
-      "blogPost": posts.map(post => ({
-        "@type": "BlogPosting",
-        "headline": post.title,
-        "url": `${SITE_URL}blog/${toSlug(post.title)}/${post.postID}`,
-        ...(toUtcDate(post.publishedDate)
-          ? { "datePublished": toUtcDate(post.publishedDate)!.toISOString() } : {}),
-        ...(post.authorName ? { "author": { "@type": "Person", "name": post.authorName } } : {})
+    "mainEntity": {
+      "@type": "ItemList",
+      "numberOfItems": items.length,
+      "itemListElement": items.map((item, i) => ({
+        "@type": "ListItem",
+        "position": i + 1,
+        ...item
       }))
-    } : {})
+    }
   }];
 }
 
 /**
- * One article: a blog post (BlogPosting) or an equipment guide (Article).
+ * The blog list (all posts, or one category), with each post on the page as
+ * an Article — the same rows the route resolver hands the page, so only posts
+ * a reader can see appear.
+ */
+export function blogListSchema(name: string, pageUrl: string, posts: any[]): any[] {
+  return collectionPageSchema(name, pageUrl, (posts || []).map(post => ({
+    "item": {
+      "@type": "Article",
+      "headline": post.title,
+      "url": `${SITE_URL}blog/${toSlug(post.title)}/${post.postID}`,
+      ...(toUtcDate(post.publishedDate)
+        ? { "datePublished": toUtcDate(post.publishedDate)!.toISOString() } : {}),
+      ...(post.authorName ? { "author": { "@type": "Person", "name": post.authorName } } : {})
+    }
+  })));
+}
+
+/** The equipment list (all guides, or one category): a link to each guide shown. */
+export function equipmentListSchema(name: string, pageUrl: string, guides: any[]): any[] {
+  return collectionPageSchema(name, pageUrl, (guides || []).map(guide => ({
+    "name": guide.title,
+    "url": `${SITE_URL}equipment-detail/${toSlug(guide.title)}`
+  })));
+}
+
+/**
+ * An equipment guide: the Product it reviews, with the guide itself as the
+ * Review. The product's name is the guide's title without its trailing
+ * "Review" ("Sony A6700 Review" reviews the Sony A6700).
+ *
+ * reviewRating is the score the guide shows ("Our rating"), and is left out
+ * while the guide is unrated rather than invented — search results show stars
+ * only for a rated review.
+ */
+export function productReviewSchema(record: any, pageUrl: string, authorUrl: string | null): any[] {
+  if (!record) return [];
+
+  const published = toUtcDate(record.publishedDate)?.toISOString();
+  const modified = toUtcDate(record.updatedDate)?.toISOString() || published;
+  const image = shareImageFor(record, record.description);
+  const rating = Number(record.rating);
+
+  return [{
+    "@context": "https://schema.org",
+    "@type": "Product",
+    "@id": `${pageUrl}#product`,
+    "name": String(record.title || '').replace(/\s+review\s*$/i, '').trim(),
+    "description": record.shortDescription,
+    ...(image ? { "image": [image] } : {}),
+    "mainEntityOfPage": pageUrl,
+    "review": {
+      "@type": "Review",
+      "@id": `${pageUrl}#review`,
+      "name": record.title,
+      "url": pageUrl,
+      "author": record.authorName
+        ? {
+            "@type": "Person",
+            "name": record.authorName,
+            ...(authorUrl ? { "url": authorUrl } : {})
+          }
+        : ORGANIZATION,
+      "publisher": ORGANIZATION,
+      "datePublished": published,
+      "dateModified": modified,
+      ...(rating >= 1 && rating <= 5 ? {
+        "reviewRating": {
+          "@type": "Rating",
+          "ratingValue": rating,
+          "bestRating": 5,
+          "worstRating": 1
+        }
+      } : {})
+    }
+  }];
+}
+
+/**
+ * A free tool that runs in the browser. The tools take no payment, so the
+ * offer is free; there is no rating to publish.
+ */
+export function webApplicationSchema(name: string, pageUrl: string, description: string,
+                                     category: string): any[] {
+  return [{
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "@id": `${pageUrl}#app`,
+    "name": name,
+    "url": pageUrl,
+    "description": description,
+    "applicationCategory": category,
+    "operatingSystem": "Any",
+    "browserRequirements": "Requires JavaScript",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+    "publisher": ORGANIZATION
+  }];
+}
+
+/** Any other page: a plain WebPage with the title and description it shows. */
+export function webPageSchema(name: string, pageUrl: string, description: string): any[] {
+  return [{
+    "@context": "https://schema.org",
+    "@type": "WebPage",
+    "@id": pageUrl,
+    "url": pageUrl,
+    "name": name,
+    ...(description ? { "description": description } : {}),
+    "isPartOf": WEBSITE,
+    "publisher": ORGANIZATION
+  }];
+}
+
+/**
+ * A blog post, as an Article.
  *
  * Built from the record as the API returns it — title, shortDescription, the
  * HTML body in description, featuredImage, authorName and the two dates.
@@ -120,7 +250,6 @@ export function blogListSchema(posts: any[]): any[] {
  * rather than read off the record, so they are only ever ones a reader sees.
  */
 export function articleSchema(
-  type: 'BlogPosting' | 'Article',
   record: any,
   pageUrl: string,
   authorUrl: string | null,
@@ -137,7 +266,7 @@ export function articleSchema(
 
   return [{
     "@context": "https://schema.org",
-    "@type": type,
+    "@type": "Article",
     "@id": `${pageUrl}#article`,
     "mainEntityOfPage": {
       "@type": "WebPage",

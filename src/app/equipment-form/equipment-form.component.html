@@ -87,6 +87,20 @@
       </small>
     </div>
 
+    <!-- RATING: shown on the guide, and published as the review's rating in
+         its Product/Review structured data. -->
+    <div class="form-group">
+      <label>Our Rating (optional)</label>
+      <select [(ngModel)]="equipment.rating" class="form-control">
+        <option [ngValue]="null">Not rated</option>
+        <option *ngFor="let r of ratingOptions" [ngValue]="r">{{ r }} / 5</option>
+      </select>
+      <small class="hint">
+        Your overall score for the product. Search results can show it as
+        stars; leave it unrated until you have reviewed the product.
+      </small>
+    </div>
+
     <!--SHORT DESCRIPTION-->
     <div class="form-group">
       <label>Short Description <span class="required">*</span></label>

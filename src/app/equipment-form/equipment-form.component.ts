@@ -121,6 +121,9 @@ export class EquipmentFormComponent implements OnInit {
   // Names come from the Author records managed in the admin portal.
   authors: string[] = [];
 
+  /** The scores the rating picker offers: 1–5 in half steps, as the API accepts. */
+  readonly ratingOptions = [1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+
   equipment: any = {
     equipmentID: null,
     // Optional: null means the guide renders with no image under its title.
@@ -130,6 +133,8 @@ export class EquipmentFormComponent implements OnInit {
     shortDescription: '',
     description: '',
     authorName: null,
+    // The reviewer's 1–5 score; null while the guide is unrated.
+    rating: null as number | null,
     // Empty means publish immediately - see saveButtonLabel().
     publishedDate: '',
     mainCategoryIDs: [],
@@ -320,6 +325,9 @@ export class EquipmentFormComponent implements OnInit {
         shortDescription: res.shortDescription || '',
         description: res.description || '',
         authorName: res.authorName || null,
+        // Kept, or saving an edit would clear the guide's picture.
+        featuredImage: res.featuredImage || null,
+        rating: res.rating ?? null,
         // Stored as UTC; the picker shows and reads it back as IST.
         publishedDate: utcToIstInputValue(res.publishedDate) || '',
         mainCategoryIDs: cats.filter((c: any) => !c.parentCategoryID).map((c: any) => c.categoryID),
@@ -337,6 +345,7 @@ export class EquipmentFormComponent implements OnInit {
       shortDescription: '',
       description: '',
       authorName: null,
+      rating: null,
       publishedDate: '',
       mainCategoryIDs: [],
       subCategoryIDs: []
@@ -362,6 +371,7 @@ export class EquipmentFormComponent implements OnInit {
       keywords: this.equipment.keywords,
       featuredImage: this.equipment.featuredImage,
       authorName: this.equipment.authorName,
+      rating: this.equipment.rating ?? null,
       // The picked time is IST; the API stores the matching UTC instant.
       publishedDate: istInputToUtcIso(this.equipment.publishedDate),
       // The mapping table stores both main and sub category ids together.

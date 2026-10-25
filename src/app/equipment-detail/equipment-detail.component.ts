@@ -10,7 +10,7 @@ import { toSlug } from '../utils/slug.util';
 import { withPostDates } from '../utils/date.util';
 import { prepareArticleBody } from '../utils/article-html.util';
 import { shareImageFor } from '../utils/share-image';
-import { SITE_URL, articleSchema, authorPageUrl, breadcrumbSchema, pageUrlFor } from '../utils/schema';
+import { SITE_URL, authorPageUrl, breadcrumbSchema, pageUrlFor, productReviewSchema } from '../utils/schema';
 
 @Component({
   selector: 'app-equipment-detail',
@@ -205,10 +205,10 @@ export class EquipmentDetailComponent implements OnInit {
         // A shared link carries the guide's picture.
         this.seo.setShareImage(shareImageFor(res, res.description));
 
-        // Article JSON-LD, the same shape a blog post publishes, and the
-        // breadcrumb trail the page shows above the guide.
+        // The product the guide reviews, with the guide as its Review (and
+        // the rating it shows), plus the breadcrumb trail above the guide.
         this.seo.setPageSchema([
-          ...articleSchema('Article', res, pageUrlFor(this.router.url),
+          ...productReviewSchema(res, pageUrlFor(this.router.url),
             res.authorName ? authorPageUrl(this.authorSlug(res.authorName)) : null),
           ...breadcrumbSchema([
             { name: 'Home', url: SITE_URL },

@@ -176,6 +176,16 @@ export class SeoService {
     this.setShareTitle(shareTitle || title);
   }
 
+  /** The page's current title, as set by setTitle or setPageMeta. */
+  pageTitle(): string {
+    return this.titleService.getTitle();
+  }
+
+  /** The page's current meta description. */
+  pageDescription(): string {
+    return this.document.querySelector('meta[name="description"]')?.getAttribute('content') || '';
+  }
+
   /**
    * The page's JSON-LD: the site-wide entities plus the page's own, built
    * with the functions in utils/schema.ts.

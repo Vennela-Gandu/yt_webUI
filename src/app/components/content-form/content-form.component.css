@@ -407,27 +407,13 @@ select {
   margin-bottom: 1rem;
 }
 
-/* Loading Spinner */
+/* "Generating..." in the button while a request runs. The site-wide loader
+   spins meanwhile, so the button has no spinner of its own. */
 .loading-text {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 0.5rem;
-}
-
-.spinner {
-  width: 20px;
-  height: 20px;
-  border: 3px solid rgba(255, 255, 255, 0.3);
-  border-top-color: white;
-  border-radius: 50%;
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 /* Responsive Design */

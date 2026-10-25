@@ -7,6 +7,7 @@ import { SeoService } from '../services/seo.service';
 import { toSlug } from '../utils/slug.util';
 import { withPostDates } from '../utils/date.util';
 import { authorProfileSchema, pageUrlFor } from '../utils/schema';
+import { EmailLinkComponent } from '../email-link/email-link.component';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 
 /**
@@ -19,7 +20,7 @@ import { CommonModule, isPlatformBrowser } from '@angular/common';
   templateUrl: './author.component.html',
   styleUrls: ['./author.component.css'],
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, EmailLinkComponent],
 })
 export class AuthorComponent implements OnInit {
 
@@ -42,14 +43,10 @@ export class AuthorComponent implements OnInit {
 
   /**
    * On the server a missing author may only mean the lookup failed, and that
-   * HTML is what crawlers read. So the server sends the loading note, and
-   * "Author not found" waits for the browser's own lookup to confirm it.
+   * HTML is what crawlers read. So "Author not found" waits for the browser's
+   * own lookup to confirm it. While loading, the site-wide loader is on
+   * screen; the page has none of its own.
    */
-  get showLoader(): boolean {
-    return this.isLoading ||
-      (!isPlatformBrowser(this.platformId) && this.notFound);
-  }
-
   get showNotFound(): boolean {
     return isPlatformBrowser(this.platformId) && this.notFound;
   }

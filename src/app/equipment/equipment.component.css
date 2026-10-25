@@ -213,3 +213,10 @@
   .category-subs.open {
     display: block;
   }
+
+/* "14 results for “sony”" above the list while a search is active. */
+.search-summary {
+  margin: 0 0 4px;
+  color: #475569;
+  font-size: 15px;
+}

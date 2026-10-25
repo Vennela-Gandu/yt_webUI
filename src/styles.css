@@ -87,13 +87,20 @@
   box-sizing: border-box;
 }
 
+/* The page scrolls the browser window, never <body>. Do not give html or
+   body a fixed height: with the overflow-x: hidden below, a body fixed at
+   100% becomes its own scrolling box. The page then scrolls inside <body>,
+   which the browser's "start at the top on reload" (index.html) and the
+   router's scroll-to-top on navigation cannot reach — so every new page and
+   every refresh opened at the old scroll position.
+
+   No scroll-behavior: smooth either: it would turn the jump to the top on
+   every page change into a visible scroll. Code that wants a smooth scroll
+   asks for it (behavior: 'smooth'). */
 html {
   font-size: 16px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  scroll-behavior: smooth;
-  /*overflow: hidden;*/
-  height: 100%;
 }
 
 body {
@@ -104,8 +111,6 @@ body {
   background-color: #ffffff;
   margin: 0;
   padding: 0;
-  /*overflow*//*: hidden;*/
-  height: 100%;
 }
 
 /* Typography Base Styles */
@@ -381,17 +386,26 @@ input, select, textarea {
         ;
   }
 }
+/* No sideways scrolling — with clip, not hidden. overflow-x: hidden makes
+   html, body and the app each a scrolling box, and the header's
+   position: sticky (app.component.css) then pins it inside a box that never
+   scrolls: the header scrolled away with the page. clip stops sideways
+   overflow without making a scrolling box, so the header stays at the top.
+   The hidden line before it is the fallback for browsers without clip
+   (Safari before 16), which keep the old behaviour. */
 html, body {
   width: 100%;
   max-width: 100%;
   margin: 0;
   padding: 0;
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
   body > * {
     max-width: 100%;
     overflow-x: hidden;
+    overflow-x: clip;
   }
 
 ::-webkit-scrollbar:horizontal {

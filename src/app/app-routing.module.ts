@@ -32,6 +32,8 @@ import { EquipmentDetailComponent } from './equipment-detail/equipment-detail.co
 import { FaqResolver } from './services/faq.resolver';
 import { PostResolver } from './services/post.resolver';
 import { BlogListResolver } from './services/blog-list.resolver';
+import { EquipmentDetailResolver } from './services/equipment-detail.resolver';
+import { EquipmentListResolver } from './services/equipment-list.resolver';
 
 const routes: Routes = [
   {
@@ -146,6 +148,9 @@ const routes: Routes = [
     // 'full' so /equipment/<category> reaches the route below instead of
     // matching here with an unconsumed segment.
     pathMatch: 'full',
+    // Fetched before the page opens, like the blog list, so it shows complete
+    // rather than loading again on its own.
+    resolve: { guides: EquipmentListResolver },
     // The component publishes its CollectionPage JSON-LD once the guides load.
     data: { schema: 'component' }
   },
@@ -154,6 +159,7 @@ const routes: Routes = [
     // Same component: the slug just narrows what it lists.
     path: 'equipment/:category',
     component: EquipmentComponent,
+    resolve: { guides: EquipmentListResolver },
     data: { schema: 'component' }
   },
   {
@@ -172,8 +178,12 @@ const routes: Routes = [
   {
     path: 'equipment-detail/:title',
     component: EquipmentDetailComponent,
-    // The component publishes its own JSON-LD once the guide loads.
-    data: { schema: 'component', ogType: 'article' }
+    // Fetched before the page opens, like a blog article, so the page shows
+    // complete rather than with a loader of its own.
+    resolve: { guide: EquipmentDetailResolver },
+    // The component publishes its own JSON-LD, title and description once
+    // the guide loads — also when a related guide is opened from this one.
+    data: { schema: 'component', ogType: 'article', meta: 'component' }
   },
   {
     path: 'analysis',

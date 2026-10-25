@@ -4,9 +4,9 @@ import { ContentResponse } from './models/content.model';
 import { ActivatedRoute, NavigationEnd, Router } from '@angular/router';
 import { SeoService } from './services/seo.service';
 import { filter } from 'rxjs';
-import { DEFAULT_PAGE_META, pageMetaFor } from './utils/page-meta';
+import { DEFAULT_PAGE_META, keywordsText, pageMetaFor } from './utils/page-meta';
 import { AuthorService } from './services/author.service';
-import { blogListPageOf, blogViewKey } from './utils/blog-page.util';
+import { blogListPageOf, blogViewKey, searchTermOf } from './utils/blog-page.util';
 import {
   SITE_URL, aboutPageSchema, articleSchema, authorPageUrl, blogSchema, breadcrumbSchema,
   contactPageSchema, faqSchema, homePageSchema, pageUrlFor,
@@ -120,8 +120,11 @@ export class AppComponent implements OnInit {
         meta.description);
     }
 
-    this.seo.setNoIndex(!!meta.noindex);
+    // A search result page (?q=) stays out of search engines, as Google asks
+    // of a site's own search results; the pages it lists are indexed anyway.
+    this.seo.setNoIndex(!!meta.noindex || !!searchTermOf(this.router.url));
     this.seo.setShareType(data['ogType'] || 'website');
+    this.seo.setKeywords(keywordsText(meta.keywords));
     this.seo.setCanonical(this.canonicalUrl());
 
     // Cleared on every navigation so a previous article's picture is not
@@ -174,7 +177,8 @@ export class AppComponent implements OnInit {
     // route still holds the previous page's posts.
     const blogs = current.snapshot.data['blogs'];
     const currentBlogs = blogs?.view ===
-      blogViewKey(current.snapshot.params['slug'], blogListPageOf(this.router.url)) ? blogs : null;
+      blogViewKey(current.snapshot.params['slug'], blogListPageOf(this.router.url),
+        searchTermOf(this.router.url)) ? blogs : null;
 
     let pageEntities: any[] = [];
 
@@ -199,12 +203,13 @@ export class AppComponent implements OnInit {
         // Named after the page's own title, which a category page sets to
         // its category ("YouTube Articles & Guides").
         pageEntities = blogSchema(title, this.canonicalUrl(), description,
-          currentBlogs?.posts || []);
+          currentBlogs?.posts || [], keywordsText(pageMetaFor(this.router.url)?.keywords));
         break;
 
       case 'tool':
         pageEntities = webApplicationSchema(current.snapshot.data['toolName'],
-          this.canonicalUrl(), this.seo.pageDescription(), current.snapshot.data['toolCategory']);
+          this.canonicalUrl(), description, current.snapshot.data['toolCategory'],
+          keywordsText(pageMetaFor(this.router.url)?.keywords));
         break;
 
       case 'post':

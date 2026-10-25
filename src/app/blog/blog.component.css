@@ -166,3 +166,10 @@
     opacity: 0.4;
     cursor: not-allowed;
   }
+
+/* "12 results for “shorts”" above the list while a search is active. */
+.search-summary {
+  margin: 0;
+  color: #475569;
+  font-size: 15px;
+}

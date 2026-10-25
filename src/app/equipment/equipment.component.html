@@ -14,6 +14,13 @@
   <!-- LEFT: EQUIPMENT CARDS -->
   <div class="equipment-list">
 
+    <!-- While a search is active every page of the list is its results;
+         this line says so until Clear removes it. -->
+    <p class="search-summary" *ngIf="activeSearch && !isLoading && equipments.length">
+      {{ totalCount }} {{ totalCount === 1 ? 'result' : 'results' }} for
+      “{{ activeSearch }}”
+    </p>
+
     <div class="equipment-card"
          *ngFor="let item of paginatedEquipments"
          (click)="openEquipment(item)">
@@ -64,10 +71,9 @@
 
     </div>
 
-    <app-inline-loader *ngIf="showLoader" text="Loading guides…"></app-inline-loader>
-
     <p *ngIf="showNoEquipment" class="empty">
-      No equipment found.
+      <ng-container *ngIf="activeSearch">No equipment matches “{{ activeSearch }}”.</ng-container>
+      <ng-container *ngIf="!activeSearch">No equipment found.</ng-container>
     </p>
 
   </div>

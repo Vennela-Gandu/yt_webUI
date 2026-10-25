@@ -7,6 +7,8 @@ import { toSlug } from '../utils/slug.util';
 import { SeoService } from '../services/seo.service';
 import { withPostDates } from '../utils/date.util';
 import { equipmentListSchema, pageUrlFor } from '../utils/schema';
+import { blogPageFrom, searchTermFrom } from '../utils/blog-page.util';
+import { keywordsText, pageMetaFor } from '../utils/page-meta';
 
 @Component({
   selector: 'app-equipment',
@@ -17,7 +19,14 @@ import { equipmentListSchema, pageUrlFor } from '../utils/schema';
 export class EquipmentComponent implements OnInit {
 
   /* ---------------- SEARCH & FILTER ---------------- */
+  /** The text in the search box, as typed. */
   searchText = '';
+
+  /** The search the list on screen shows: the URL's ?q, '' when browsing. */
+  activeSearch = '';
+
+  /** The request behind the list on screen; see loadPage. */
+  private lastRequest = '';
   selectedMainCategoryId: number | null = null;
   selectedSubCategoryId: number | null = null;
 
@@ -36,14 +45,10 @@ export class EquipmentComponent implements OnInit {
 
   /**
    * On the server an empty list may only mean the lookup failed, and that
-   * HTML is what crawlers read. So the server sends the loader, and "No
-   * equipment found" waits for the browser's own lookup to confirm it.
+   * HTML is what crawlers read. So "No equipment found" waits for the
+   * browser's own lookup to confirm it. While loading, the site-wide loader
+   * is on screen; the page has none of its own.
    */
-  get showLoader(): boolean {
-    return this.isLoading ||
-      (!isPlatformBrowser(this.platformId) && this.equipments.length === 0);
-  }
-
   get showNoEquipment(): boolean {
     return isPlatformBrowser(this.platformId) &&
       !this.isLoading && this.equipments.length === 0;
@@ -79,6 +84,13 @@ export class EquipmentComponent implements OnInit {
     // entities are never left attached to this one.
     this.seo.setPageSchema([]);
 
+    // The URL's category, search and page, read before anything can load the
+    // list: in the browser the category list below can arrive at once (reused
+    // from the server render), and loading before this would fetch the wrong
+    // list.
+    this.categorySlug = this.route.snapshot.paramMap.get('category');
+    this.readSearchFromUrl();
+
     this.service.getCategories().subscribe(res => {
       this.categories = this.service.buildCategoryTree(res);
       this.applyCategoryFromUrl();
@@ -88,11 +100,50 @@ export class EquipmentComponent implements OnInit {
     // same method and it copes with being run before the other lands.
     this.route.paramMap.subscribe(params => {
       this.categorySlug = params.get('category');
-      this.currentPage = 1;
+      this.readSearchFromUrl();
       this.applyCategoryFromUrl();
     });
 
-    this.loadPage();
+    // A search or a page change: typing in the search box, a page button, or
+    // the browser's back and forward buttons. The snapshot already holds the
+    // new URL's category.
+    this.route.queryParamMap.subscribe(() => {
+      this.categorySlug = this.route.snapshot.paramMap.get('category');
+      this.readSearchFromUrl();
+      this.applyCategoryFromUrl();
+    });
+
+    // No loadPage() here: the subscriptions above load the list as soon as
+    // they can. A call here ran before a category page knew its category,
+    // and fetched the whole unfiltered list for nothing.
+  }
+
+  /**
+   * The search and the page live in the URL (?q=sony&page=2), like a search
+   * engine's results: paging through results stays on them, and Back,
+   * refresh and a shared link all keep the search until Clear removes it.
+   */
+  private readSearchFromUrl(): void {
+    const query = this.route.snapshot.queryParamMap;
+    const term = searchTermFrom(query.get('q'));
+    this.activeSearch = term;
+    // Leave the box alone while it already says this, so a trailing space
+    // being typed is not snatched away.
+    if (term !== this.searchText.trim()) {
+      this.searchText = term;
+    }
+    this.currentPage = blogPageFrom(query.get('page'));
+  }
+
+  /** Changes the search and/or page by changing the URL; the URL loads it. */
+  private navigateToList(query: { q?: string | null; page?: number | null },
+                         replaceUrl = false): void {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: query,
+      queryParamsHandling: 'merge',
+      replaceUrl
+    });
   }
 
   /**
@@ -105,15 +156,41 @@ export class EquipmentComponent implements OnInit {
    * being shown come down the wire.
    */
   private loadPage(): void {
+    // The URL and the category list can both ask for the list; the same
+    // request twice in a row is sent once.
+    const request = `${this.currentPage}|${this.activeSearch}|${this.selectedSubCategoryId}`;
+    if (request === this.lastRequest) return;
+    this.lastRequest = request;
+
+    // EquipmentListResolver fetched this very list before the page opened —
+    // on the way in, after a category change, and on Back from a guide — so
+    // it is shown at once rather than fetched again.
+    const resolved = this.route.snapshot.data['guides'];
+    if (resolved?.request === request) {
+      this.showGuides(resolved.res);
+      return;
+    }
+
     this.isLoading = true;
 
     // publishedOnly: a scheduled guide must not appear before its time.
     this.service
-      .getList(this.currentPage, this.pageSize, this.searchText,
+      .getList(this.currentPage, this.pageSize, this.activeSearch,
                this.selectedSubCategoryId, true)
       .subscribe({
-        error: () => { this.isLoading = false; },
+        // Forgotten on failure, so asking again does send it.
+        error: () => { this.isLoading = false; this.lastRequest = ''; },
         next: res => {
+          // A response to an earlier request — overtaken by a newer search,
+          // page or category — must not replace the newer list.
+          if (request !== this.lastRequest) return;
+          this.showGuides(res);
+        }
+      });
+  }
+
+  /** Puts one page of guides on screen, with its CollectionPage JSON-LD. */
+  private showGuides(res: any): void {
       this.isLoading = false;
       this.totalCount = res?.totalCount || 0;
       this.equipments = (res.equipments || []).map((e: any) =>
@@ -140,11 +217,11 @@ export class EquipmentComponent implements OnInit {
       );
 
       // CollectionPage JSON-LD listing the guides now on screen, named after
-      // the page's title — a category page sets its own before loading.
+      // the page's title — a category page sets its own before loading — with
+      // the main list's search phrases (none on a category page).
       this.seo.setPageSchema(equipmentListSchema(this.seo.pageTitle(),
-        pageUrlFor(this.router.url), this.equipments));
-        }
-      });
+        pageUrlFor(this.router.url), this.equipments,
+        keywordsText(pageMetaFor(this.router.url)?.keywords)));
   }
 
   /* ---------------- CURRENT PAGE ---------------- */
@@ -158,13 +235,14 @@ export class EquipmentComponent implements OnInit {
     return Math.ceil(this.totalCount / this.pageSize);
   }
 
+  /**
+   * Goes to another page of the list — of the search results while a search
+   * is active, since the URL keeps ?q. The router scrolls the new page to
+   * the top.
+   */
   changePage(page: number) {
     if (page >= 1 && page <= this.totalPages) {
-      this.currentPage = page;
-      this.loadPage();
-      if (isPlatformBrowser(this.platformId)) {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+      this.navigateToList({ page: page > 1 ? page : null });
     }
   }
 
@@ -205,27 +283,15 @@ export class EquipmentComponent implements OnInit {
 
     if (!this.categories.length) return;
 
-    for (const cat of this.categories) {
-      const sub = (cat.subs || []).find(
-        (s: any) => toSlug(s.name) === this.categorySlug);
+    const match = this.service.findCategoryBySlug(this.categories, this.categorySlug);
+    if (!match) return;
 
-      if (sub) {
-        this.selectedSubCategoryId = sub.id;
-        // Open the parent so the selected entry is visible in the sidebar.
-        this.selectedMainCategoryId = cat.id;
-        this.applyCategoryMeta(sub.name);
-        this.loadPage();
-        return;
-      }
-
-      if (toSlug(cat.name) === this.categorySlug) {
-        this.selectedSubCategoryId = cat.id;
-        this.selectedMainCategoryId = cat.id;
-        this.applyCategoryMeta(cat.name);
-        this.loadPage();
-        return;
-      }
-    }
+    const chosen = match.sub || match.main;
+    this.selectedSubCategoryId = chosen.id;
+    // Open the parent so the selected entry is visible in the sidebar.
+    this.selectedMainCategoryId = match.main.id;
+    this.applyCategoryMeta(chosen.name);
+    this.loadPage();
   }
 
   /** Title and description built from the category's real name. */
@@ -247,8 +313,11 @@ export class EquipmentComponent implements OnInit {
   onSearchChange(): void {
     clearTimeout(this.searchTimer);
     this.searchTimer = setTimeout(() => {
-      this.currentPage = 1;
-      this.loadPage();
+      // The term goes into the URL, back to the results' first page. While
+      // a search is being refined the URL is replaced rather than added to,
+      // so Back does not step through every word typed.
+      this.navigateToList({ q: searchTermFrom(this.searchText) || null, page: null },
+        !!this.activeSearch);
     }, 350);
   }
 

@@ -32,18 +32,20 @@ export class EquipmentDetailComponent implements OnInit {
   isLoading = true;
 
   /**
-   * On the server a missing guide may only mean the lookup failed, and that
-   * HTML is what crawlers read. So the server sends the loader, and "not
-   * found" waits for the browser's own lookup to confirm it.
+   * The API answered that no published guide has this slug — as opposed to a
+   * lookup that failed, which says nothing about whether the guide exists.
    */
-  get showLoader(): boolean {
-    return this.isLoading ||
-      (!isPlatformBrowser(this.platformId) && !this.equipment);
-  }
+  notFound = false;
 
+  /**
+   * On the server a missing guide may only mean the lookup failed, and that
+   * HTML is what crawlers read. So unless the API confirmed it, "not found"
+   * waits for the browser's own lookup. While loading, the site-wide loader
+   * is on screen; the page has none of its own.
+   */
   get showNotFound(): boolean {
-    return isPlatformBrowser(this.platformId) &&
-      !this.isLoading && !this.equipment;
+    return !this.isLoading && !this.equipment &&
+      (isPlatformBrowser(this.platformId) || this.notFound);
   }
 
   /** Other guides in the same categories, shown under the article. */
@@ -117,117 +119,115 @@ export class EquipmentDetailComponent implements OnInit {
     // Loads (and caches) the name-to-slug map the byline links with.
     this.authorService.names().subscribe();
 
+    // A link to another guide (Related Equipment) keeps this component and
+    // only changes the route's slug, so ngOnInit would not run again. The
+    // resolver fetches each guide, and it arrives here: once on the first
+    // load, then once per guide opened.
+    this.route.data.subscribe(data => {
+      this.showRoute(this.route.snapshot.paramMap.get('title'), data['guide']);
+    });
+  }
+
+  /** Shows the guide a route names, starting clean from whatever was shown before. */
+  private showRoute(slug: string | null, resolved: any): void {
+    this.equipment = null;
+    this.isLoading = true;
+    this.notFound = false;
+    this.relatedEquipment = [];
+    this.likes = 0;
+    this.dislikes = 0;
+    this.myReaction = null;
+    this.copied = false;
+
     // Site-wide JSON-LD only until the guide loads, so the previous page's
     // entities are never left attached to this one — or to a missing guide.
     this.seo.setPageSchema([]);
 
-    const slug = this.route.snapshot.paramMap.get('title');
     if (!slug) { this.isLoading = false; return; }
 
-    // The API has no "get by slug", so the slug is resolved against the list.
-    // Fetching all 75 published guides to do it cost ~99 KB and over a second
-    // before anything could render, so the first word of the slug is passed as
-    // a search term: the same lookup against a handful of rows instead.
-    // publishedOnly: a scheduled guide must not be readable by URL before its
-    // time — the list page hides it, so the detail page has to as well.
-    const searchTerm = slug.split('-')[0] || '';
+    // EquipmentDetailResolver fetched the guide before the page opened — the
+    // way an article's resolver does — so it is shown at once, with no
+    // "Loading guide…" of the page's own on the way in.
+    if (resolved?.guide) {
+      this.showGuide(resolved.guide, slug);
+      return;
+    }
 
-    this.service.getList(1, 50, searchTerm, null, true).subscribe({
+    if (resolved?.notFound) {
+      this.markNotFound();
+      return;
+    }
+
+    // The resolver could not reach the API: the page looks the guide up
+    // itself, showing its loader meanwhile.
+    this.service.findBySlug(slug).subscribe({
       error: () => { this.isLoading = false; },
-      next: list => {
-      const match = (list.equipments || [])
-        .find((e: any) => toSlug(e.title) === slug);
-
-      // The narrowed search missed it — a title whose first word differs from
-      // the slug's. Fall back to the full list rather than claiming the guide
-      // does not exist.
-      if (!match) { this.resolveFromFullList(slug); return; }
-
-      this.loadGuide(match.equipmentID, slug);
-      }
+      next: guide => guide ? this.showGuide(guide, slug) : this.markNotFound()
     });
   }
 
-  /**
-   * The unnarrowed lookup, used only when the search term missed.
-   *
-   * Rare, so it is worth the larger request rather than telling a visitor a
-   * guide is missing when it is not.
-   */
-  private resolveFromFullList(slug: string): void {
-    this.service.getList(1, 1000, '', null, true).subscribe({
-      error: () => { this.isLoading = false; },
-      next: list => {
-        const match = (list.equipments || [])
-          .find((e: any) => toSlug(e.title) === slug);
-
-        if (!match) { this.isLoading = false; return; }
-
-        this.loadGuide(match.equipmentID, slug);
-      }
-    });
+  /** No published guide has this slug: shown as such, with its own title. */
+  private markNotFound(): void {
+    this.isLoading = false;
+    this.notFound = true;
+    this.seo.setPageMeta('Equipment not found | YT Creator',
+      'This equipment guide may have been moved or removed.');
   }
 
-  /** Loads one guide by id and renders it. */
-  private loadGuide(id: number, slug: string): void {
-    this.service.getById(id).subscribe({
-      error: () => { this.isLoading = false; },
-      next: res => {
-        if (!res) { this.isLoading = false; return; }
+  /** Renders one guide: its content, title and description, JSON-LD and votes. */
+  private showGuide(res: any, slug: string): void {
+    const id = res.equipmentID;
+    const cats = res.categories || [];
+    const main = cats.find((c: any) => !c.parentCategoryID);
+    const sub = cats.find((c: any) => c.parentCategoryID);
 
-        const cats = res.categories || [];
-        const main = cats.find((c: any) => !c.parentCategoryID);
-        const sub = cats.find((c: any) => c.parentCategoryID);
-
-        // withPostDates turns the API's zone-less UTC values into real Dates
-        // and works out whether an "Updated" stamp is worth showing.
-        this.isLoading = false;
-        this.equipment = withPostDates({
-          ...res,
-          category: main?.name || '',
-          // "Others" alone is meaningless, so it takes its parent's name.
-          subCategory: sub
-            ? this.service.subCategoryName(sub.name, main?.name || '')
-            : '',
-          // Description is HTML from the editor — trust it so it renders formatted.
-          content: this.sanitizer.bypassSecurityTrustHtml(prepareArticleBody(res.description || ''))
-        });
-
-        // The guide supplies its own title and description, overriding the
-        // route default AppComponent applied on navigation.
-        // Third argument is the bare topic title - what a shared link shows.
-        this.seo.setPageMeta(
-          `${res.title} | Creator Equipment | YT Creator`,
-          res.shortDescription,
-          res.title
-        );
-
-        // A shared link carries the guide's picture.
-        this.seo.setShareImage(shareImageFor(res, res.description));
-
-        // The product the guide reviews, with the guide as its Review (and
-        // the rating it shows), plus the breadcrumb trail above the guide.
-        this.seo.setPageSchema([
-          ...productReviewSchema(res, pageUrlFor(this.router.url),
-            res.authorName ? authorPageUrl(this.authorSlug(res.authorName)) : null),
-          ...breadcrumbSchema([
-            { name: 'Home', url: SITE_URL },
-            { name: 'Equipment', url: `${SITE_URL}equipment` },
-            { name: res.title }
-          ])
-        ]);
-
-        // Browser only: the vote is per-visitor state, and SSR has no
-        // localStorage to read a previous choice from.
-        if (isPlatformBrowser(this.platformId)) {
-          this.isAdmin = this.reactions.isAdmin();
-          this.myReaction = this.reactions.remembered('equipment', id);
-          this.loadReactions(id);
-        }
-
-        this.loadRelated(id, slug);
-      }
+    // withPostDates turns the API's zone-less UTC values into real Dates
+    // and works out whether an "Updated" stamp is worth showing.
+    this.isLoading = false;
+    this.equipment = withPostDates({
+      ...res,
+      category: main?.name || '',
+      // "Others" alone is meaningless, so it takes its parent's name.
+      subCategory: sub
+        ? this.service.subCategoryName(sub.name, main?.name || '')
+        : '',
+      // Description is HTML from the editor — trust it so it renders formatted.
+      content: this.sanitizer.bypassSecurityTrustHtml(prepareArticleBody(res.description || ''))
     });
+
+    // The guide supplies its own title and description, overriding the
+    // route default AppComponent applied on navigation.
+    // Third argument is the bare topic title - what a shared link shows.
+    this.seo.setPageMeta(
+      `${res.title} | Creator Equipment | YT Creator`,
+      res.shortDescription,
+      res.title
+    );
+
+    // A shared link carries the guide's picture.
+    this.seo.setShareImage(shareImageFor(res, res.description));
+
+    // The product the guide reviews, with the guide as its Review (and
+    // the rating it shows), plus the breadcrumb trail above the guide.
+    this.seo.setPageSchema([
+      ...productReviewSchema(res, pageUrlFor(this.router.url),
+        res.authorName ? authorPageUrl(this.authorSlug(res.authorName)) : null),
+      ...breadcrumbSchema([
+        { name: 'Home', url: SITE_URL },
+        { name: 'Equipment', url: `${SITE_URL}equipment` },
+        { name: res.title }
+      ])
+    ]);
+
+    // Browser only: the vote is per-visitor state, and SSR has no
+    // localStorage to read a previous choice from.
+    if (isPlatformBrowser(this.platformId)) {
+      this.isAdmin = this.reactions.isAdmin();
+      this.myReaction = this.reactions.remembered('equipment', id);
+      this.loadReactions(id);
+    }
+
+    this.loadRelated(id, slug);
   }
 
   /** Same shape as the blog's related-posts list: five title links. */
@@ -289,15 +289,4 @@ export class EquipmentDetailComponent implements OnInit {
     });
   }
 
-  /**
-   * Navigating between two /equipment-detail/:title URLs only changes a route
-   * parameter, so Angular reuses the component and ngOnInit would not run
-   * again. Bouncing through the root forces a fresh load — the same approach
-   * the blog's related links use.
-   */
-  openRelated(item: any): void {
-    this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
-      this.router.navigate(['/equipment-detail', item.slug]);
-    });
-  }
 }

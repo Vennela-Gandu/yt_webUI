@@ -6,7 +6,7 @@ import { SeoService } from '../services/seo.service';
 import { PAGE_META } from '../utils/page-meta';
 import { withPostDates } from '../utils/date.util';
 import { AuthorService } from '../services/author.service';
-import { blogPageFrom, blogViewKey } from '../utils/blog-page.util';
+import { blogPageFrom, blogViewKey, searchTermFrom } from '../utils/blog-page.util';
 
 
 @Component({
@@ -22,12 +22,21 @@ export class BlogComponent {
   totalCount = 0;
 
   /**
-   * The view on screen, as "category|page", so the same view is never
+   * The view on screen, as "category|page|search", so the same view is never
    * fetched twice — neither the one the route resolver already provided, nor
    * one reached by a category change and a page change arriving together.
    */
   private shownView: string | null = null;
+
+  /** The text in the search box, which may not have been searched for yet. */
   searchQuery: string = '';
+
+  /**
+   * The search the list on screen shows: the URL's ?q, '' when browsing.
+   * Kept in the URL like the page, so every page link, Back, refresh and a
+   * shared link stay on the search results until Clear removes it.
+   */
+  activeSearch = '';
   posts: any[] = [];
 
   /** True until a load finishes; "No posts found" is only true after. */
@@ -80,23 +89,29 @@ export class BlogComponent {
             slug: toSlug(c.name)
           }))
         ];
-        // A category change. Its page comes from the URL too: page 1 unless
-        // the link carried ?page.
+        // A category change. Its page and search come from the URL too: page
+        // 1 and no search unless the link carried them.
         this.route.params.subscribe(params => {
           this.showList(params['slug'],
-            blogPageFrom(this.route.snapshot.queryParams['page']));
+            blogPageFrom(this.route.snapshot.queryParams['page']),
+            searchTermFrom(this.route.snapshot.queryParams['q']));
         });
       });
   }
 
   /**
-   * Shows one page of one category (or of every post, with no slug) — the
-   * single place the first load, a category change and a page change all
-   * land. Skipped when that view is already on screen.
+   * Shows one page of one category (or of every post, with no slug), for a
+   * search or for browsing — the single place the first load, a category
+   * change, a page change and a search all land. Skipped when that view is
+   * already on screen.
    */
-  private showList(slug: string | undefined, page: number) {
+  private showList(slug: string | undefined, page: number, search: string) {
     this.selectedCategory = slug || '';
     this.currentPage = page;
+    this.activeSearch = search;
+    // The box shows the search the list is for — after Back or a shared link
+    // too, not only after typing.
+    this.searchQuery = search;
 
     // Needs the category list for the name; until it arrives the category
     // subscription in loadCategories applies it instead.
@@ -104,7 +119,7 @@ export class BlogComponent {
       this.applyCategoryMeta(slug);
     }
 
-    const view = blogViewKey(slug, page);
+    const view = blogViewKey(slug, page, search);
     if (view === this.shownView) return;
 
     // The route resolver fetched this very view — on the first load (the
@@ -188,12 +203,12 @@ export class BlogComponent {
     }
     this.service.getPostsByCategory(this.currentPage,
       this.pageSize,
-      this.searchQuery, categoryID)
+      this.activeSearch, categoryID)
       .subscribe(this.showPage);
 
   }
   loadTrendingPosts() {
-    this.service.getTrendingPosts(this.currentPage, this.pageSize, this.searchQuery)
+    this.service.getTrendingPosts(this.currentPage, this.pageSize, this.activeSearch)
       .subscribe(this.showPage);
   }
 
@@ -227,52 +242,35 @@ export class BlogComponent {
 
 
   ngOnInit() {
-    // Read the 'q' parameter from the URL on load
-    this.route.queryParams.subscribe(params => {
-      this.searchQuery = params['q'] || '';
-      if (this.searchQuery) {
-        this.performSearch(this.searchQuery);
-      }
-    });
-
-    // A page change: a pagination link, or the browser's back and forward
-    // buttons. The snapshot already holds the new URL's category.
+    // A page change or a search: a pagination link, the search box, or the
+    // browser's back and forward buttons. The snapshot already holds the new
+    // URL's category.
     this.route.queryParamMap.subscribe(params => {
-      this.showList(this.route.snapshot.params['slug'], blogPageFrom(params.get('page')));
+      this.showList(this.route.snapshot.params['slug'],
+        blogPageFrom(params.get('page')), searchTermFrom(params.get('q')));
     });
-  }
-
-  onSearch() {
-    this.startSearch();
-    this.loadPosts(this.selectedCategory || "-1");
-  }
-  clear() {
-    this.searchQuery = "";
-    this.startSearch();
-    this.loadPosts("-1");
   }
 
   /**
-   * A search shows its own first page. The ?page of the list it replaced is
-   * dropped from the URL, and marking page 1 as shown stops that URL change
-   * from fetching the list a second time.
+   * Searches the list being browsed (all posts, or this category) by putting
+   * the term in the URL; the URL change shows the results' first page.
    */
-  private startSearch() {
-    const hadPage = this.currentPage > 1;
-    this.currentPage = 1;
-    this.shownView = blogViewKey(this.route.snapshot.params['slug'], 1);
-
-    if (hadPage) {
-      this.router.navigate([], {
-        relativeTo: this.route,
-        queryParams: { page: null },
-        queryParamsHandling: 'merge'
-      });
-    }
+  onSearch() {
+    this.navigateToSearch(this.searchQuery);
   }
-  performSearch(query: string) {
-    // Call your .NET API service here
-    console.log('Searching for:', query);
+
+  /** Clears the search, back to browsing the list from its first page. */
+  clear() {
+    this.searchQuery = '';
+    this.navigateToSearch('');
+  }
+
+  private navigateToSearch(term: string) {
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { q: searchTermFrom(term) || null, page: null },
+      queryParamsHandling: 'merge'
+    });
   }
 
   openPost(name: any) {

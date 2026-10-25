@@ -17,6 +17,13 @@
   <!-- LEFT: BLOG POSTS -->
   <div class="blog-posts">
 
+    <!-- While a search is active every page of the list is its results;
+         this line says so until Clear removes it. -->
+    <p class="search-summary" *ngIf="activeSearch && !isLoading && !loadFailed && posts.length">
+      {{ totalCount }} {{ totalCount === 1 ? 'result' : 'results' }} for
+      “{{ activeSearch }}”
+    </p>
+
     <div *ngFor="let post of posts; let i = index" class="post-card" (click)="openPost(post.slug)">
       <!-- The post's featured image, when it has one. Fixed 16:9 box so the
            list does not jump as images load; only the first loads eagerly. -->
@@ -73,10 +80,9 @@
 
     </div>
 
-    <app-inline-loader *ngIf="isLoading" text="Loading articles…"></app-inline-loader>
-
     <p *ngIf="showNoPosts" class="empty">
-      No posts found for this category
+      <ng-container *ngIf="activeSearch">No articles match “{{ activeSearch }}”.</ng-container>
+      <ng-container *ngIf="!activeSearch">No posts found for this category</ng-container>
     </p>
 
     <p *ngIf="loadFailed" class="empty">

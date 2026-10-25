@@ -5,6 +5,7 @@ import { HTTP_INTERCEPTORS, provideHttpClient, withFetch, withInterceptorsFromDi
 
 import { AppRoutingModule } from './app-routing.module';
 import { AppComponent } from './app.component';
+import { EmailLinkComponent } from './email-link/email-link.component';
 import { ContentFormComponent } from './components/content-form/content-form.component';
 import { ContentResultsComponent } from './components/content-results/content-results.component';
 import { HomeComponent } from './home/home.component';
@@ -19,7 +20,6 @@ import { AnalysisComponent } from './analysis/analysis.component';
 import { TeaserListComponent } from './teaser-list/teaser-list.component';
 import { FaqAccordionComponent } from './faq-accordion/faq-accordion.component';
 import { ExploreLinksComponent } from './explore-links/explore-links.component';
-import { InlineLoaderComponent } from './inline-loader/inline-loader.component';
 import { CaptiongeneratorComponent } from './captiongenerator/captiongenerator.component';
 import { TrendingmusicfinderComponent } from './trendingmusicfinder/trendingmusicfinder.component';
 import { SocialmediabiogeneratorComponent } from './socialmediabiogenerator/socialmediabiogenerator.component';
@@ -62,7 +62,6 @@ import { EquipmentDetailComponent } from './equipment-detail/equipment-detail.co
         TeaserListComponent,
         FaqAccordionComponent,
         ExploreLinksComponent,
-        InlineLoaderComponent,
         CaptiongeneratorComponent,
         TrendingmusicfinderComponent,
         SocialmediabiogeneratorComponent,
@@ -88,7 +87,9 @@ import { EquipmentDetailComponent } from './equipment-detail/equipment-detail.co
     ],
     bootstrap: [AppComponent], imports: [BrowserModule,
         AppRoutingModule,
-    FormsModule],
+    FormsModule,
+    // Standalone: the header and footer show the support address with it.
+    EmailLinkComponent],
   providers: [
     // withFetch() makes the server render call the API with the platform
     // fetch, not the xhr2 shim — the same client as the sitemap proxy in

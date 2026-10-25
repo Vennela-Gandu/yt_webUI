@@ -144,13 +144,15 @@ export function contactPageSchema(name: string, pageUrl: string, description: st
  * A list page: a CollectionPage whose ItemList holds exactly the entries the
  * page shows, in the order it shows them.
  */
-function collectionPageSchema(name: string, pageUrl: string, items: any[]): any[] {
+function collectionPageSchema(name: string, pageUrl: string, items: any[], keywords = ''): any[] {
   return [{
     "@context": "https://schema.org",
     "@type": "CollectionPage",
     "@id": pageUrl,
     "url": pageUrl,
     "name": name,
+    // The page's search phrases (PageMeta.keywords), when it lists any.
+    ...(keywords ? { "keywords": keywords } : {}),
     "isPartOf": WEBSITE,
     "publisher": ORGANIZATION,
     "mainEntity": {
@@ -171,7 +173,8 @@ function collectionPageSchema(name: string, pageUrl: string, items: any[]): any[
  * only posts a reader can see appear. schema.org's blogPost takes
  * BlogPosting, Article's blog-specific kind.
  */
-export function blogSchema(name: string, pageUrl: string, description: string, posts: any[]): any[] {
+export function blogSchema(name: string, pageUrl: string, description: string, posts: any[],
+                           keywords = ''): any[] {
   return [{
     "@context": "https://schema.org",
     "@type": "Blog",
@@ -179,6 +182,8 @@ export function blogSchema(name: string, pageUrl: string, description: string, p
     "url": pageUrl,
     "name": name,
     ...(description ? { "description": description } : {}),
+    // The page's search phrases (PageMeta.keywords), when it lists any.
+    ...(keywords ? { "keywords": keywords } : {}),
     "isPartOf": WEBSITE,
     "publisher": ORGANIZATION,
     ...(posts?.length ? {
@@ -195,11 +200,11 @@ export function blogSchema(name: string, pageUrl: string, description: string, p
 }
 
 /** The equipment list (all guides, or one category): a link to each guide shown. */
-export function equipmentListSchema(name: string, pageUrl: string, guides: any[]): any[] {
+export function equipmentListSchema(name: string, pageUrl: string, guides: any[], keywords = ''): any[] {
   return collectionPageSchema(name, pageUrl, (guides || []).map(guide => ({
     "name": guide.title,
     "url": `${SITE_URL}equipment-detail/${toSlug(guide.title)}`
-  })));
+  })), keywords);
 }
 
 /**
@@ -259,7 +264,7 @@ export function productReviewSchema(record: any, pageUrl: string, authorUrl: str
  * offer is free; there is no rating to publish.
  */
 export function webApplicationSchema(name: string, pageUrl: string, description: string,
-                                     category: string): any[] {
+                                     category: string, keywords = ''): any[] {
   return [{
     "@context": "https://schema.org",
     "@type": "WebApplication",
@@ -271,6 +276,8 @@ export function webApplicationSchema(name: string, pageUrl: string, description:
     "operatingSystem": "Any",
     "browserRequirements": "Requires JavaScript",
     "isAccessibleForFree": true,
+    // The page's search phrases (PageMeta.keywords), when it lists any.
+    ...(keywords ? { "keywords": keywords } : {}),
     "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
     "publisher": ORGANIZATION
   }];

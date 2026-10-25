@@ -12,12 +12,27 @@ export function blogPageFrom(value: any): number {
 }
 
 /**
- * One view of the blog list — a category (none for every post) and a page —
- * as a key. The resolver stamps its result with it, so the page can tell
- * whether the resolved list is the one it is about to show.
+ * The search term in a list URL (?q=youtube), trimmed; '' when there is none.
+ * A search lives in the URL, like a page number, so paging through results,
+ * Back, refresh and a shared link all keep it until it is cleared.
  */
-export function blogViewKey(slug: string | undefined, page: number): string {
-  return `${slug || ''}|${page}`;
+export function searchTermFrom(value: any): string {
+  return String(value ?? '').trim();
+}
+
+/** The search term a router URL carries, on any page; '' when none. */
+export function searchTermOf(routerUrl: string): string {
+  const query = (routerUrl || '').split('#')[0].split('?')[1];
+  return searchTermFrom(new URLSearchParams(query || '').get('q'));
+}
+
+/**
+ * One view of the blog list — a category (none for every post), a page and
+ * a search — as a key. The resolver stamps its result with it, so the page
+ * can tell whether the resolved list is the one it is about to show.
+ */
+export function blogViewKey(slug: string | undefined, page: number, search = ''): string {
+  return `${slug || ''}|${page}|${search}`;
 }
 
 /** /blog or /blog/<category> — the paginated lists, not an article. */

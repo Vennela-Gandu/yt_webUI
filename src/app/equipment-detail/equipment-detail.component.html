@@ -133,8 +133,8 @@
 
       <ul>
         <li *ngFor="let item of relatedEquipment">
-          <a [routerLink]="['/equipment-detail', item.slug]"
-             (click)="$event.preventDefault(); openRelated(item)">
+          <!-- A plain link: the page re-renders for the new guide (ngOnInit). -->
+          <a [routerLink]="['/equipment-detail', item.slug]">
             {{ item.title }}
           </a>
         </li>
@@ -146,10 +146,8 @@
 </div>
 
 <!-- NOT FOUND -->
-<!-- Loading, then either the guide above or this. The not-found message
-     is never shown about a guide still on its way, nor sent by the server
-     (see showNotFound). -->
-<app-inline-loader *ngIf="showLoader" text="Loading guide…"></app-inline-loader>
+<!-- Once the lookup has finished without a guide (see showNotFound). While it
+     runs, the site-wide loader is on screen; the page has no loader of its own. -->
 
 <div class="not-found" *ngIf="showNotFound">
   <h2>Equipment not found</h2>

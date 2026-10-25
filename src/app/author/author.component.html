@@ -1,6 +1,5 @@
 <div class="author-page">
 
-  <p class="state" *ngIf="showLoader">Loading author...</p>
 
   <div class="state not-found" *ngIf="showNotFound">
     <h1 class="page-title">Author not found</h1>
@@ -55,9 +54,7 @@
           </a>
         </div>
 
-        <a class="email" *ngIf="author.email" [href]="'mailto:' + author.email">
-          {{ author.email }}
-        </a>
+        <app-email-link class="email" *ngIf="author.email" [address]="author.email"></app-email-link>
       </div>
     </header>
 

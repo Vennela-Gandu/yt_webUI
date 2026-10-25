@@ -98,6 +98,20 @@ export class SeoService {
   }
 
   /**
+   * The keywords meta tag, for a page that lists search phrases
+   * (PageMeta.keywords); removed on every other page, so it never carries
+   * over on navigation. Google ignores this tag for ranking; some other
+   * engines and SEO tools read it.
+   */
+  setKeywords(keywords: string) {
+    if (keywords) {
+      this.upsertMeta('name', 'keywords', keywords);
+    } else {
+      this.removeMeta('name', 'keywords');
+    }
+  }
+
+  /**
    * What a shared link is: 'article' for a post or a guide, 'website' for
    * everything else.
    */

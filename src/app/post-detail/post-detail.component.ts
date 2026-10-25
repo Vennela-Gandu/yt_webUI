@@ -115,8 +115,31 @@ export class PostDetailComponent implements OnInit {
   }
   }
    ngOnInit() {
-     const id = Number(this.route.snapshot.paramMap.get('id'));
      this.loadCategories();
+
+     // A link from one article to another — Read Next, Latest Article,
+     // Related Posts — keeps this component and only changes the route's
+     // id, so ngOnInit would not run again and the old article would stay
+     // on screen. The route resolver fetches each new article, and it
+     // arrives here: once on the first load, then once per article opened.
+     this.route.data.subscribe(data => {
+       this.showArticle(Number(this.route.snapshot.paramMap.get('id')), data['post']);
+     });
+  }
+
+  /** Shows one article, starting clean from whatever was shown before. */
+  private showArticle(id: number, resolvedPost: any) {
+     this.post = null;
+     this.isLoading = true;
+     this.notFound = false;
+     this.loadFailed = false;
+     this.relatedPosts = [];
+     this.readNext = null;
+     this.latestPost = null;
+     this.latestCandidates = [];
+     this.likes = 0;
+     this.dislikes = 0;
+     this.myReaction = null;
 
      // Count this open for the Trending list. Browser-only so SSR prerender
      // doesn't inflate the count; failures are non-blocking.
@@ -125,7 +148,6 @@ export class PostDetailComponent implements OnInit {
      }
 
      // If the route resolver provided the post (SSR or resolved route), use it to avoid HTTP calls during server render
-     const resolvedPost = this.route.snapshot.data['post'];
      if (resolvedPost) {
        this.setPost(resolvedPost);
        this.loadRelatedPosts(id);
@@ -229,18 +251,6 @@ export class PostDetailComponent implements OnInit {
         this.relatedPosts = this.relatedPosts.slice(1);
         this.pickLatestPost();
       });
-  }
-
-  openRelatedPost(name: any) {
-    if (name != "-1") {
-      const postdetail = this.relatedPosts.find(c => c.slug === name);
-      if (postdetail) {
-        this.router.navigateByUrl('/', { skipLocationChange: true }).then(() => {
-          this.router.navigate(['/blog', name, postdetail.postID]);
-        });
-
-      }
-    }
   }
 
    getPostById(id: number) {

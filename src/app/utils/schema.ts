@@ -6,10 +6,24 @@ import { blogListPageOf } from './blog-page.util';
 
 /**
  * Every JSON-LD block the site publishes is built here, so what search engines
- * are told about a page is defined in one place.
+ * are told about a page is defined in one place. One page type per page:
  *
- * Each page gets the site-wide entities (siteBaseSchema) plus its own; the
- * pages call SeoService.setPageSchema with just their own part.
+ *   home                     WebPage + Organization + WebSite  (homePageSchema)
+ *   about us                 AboutPage about the Organization  (aboutPageSchema)
+ *   contact us               ContactPage                       (contactPageSchema)
+ *   blog list + categories   Blog                              (blogSchema)
+ *   blog post                Article                           (articleSchema)
+ *   equipment list + cats    CollectionPage                    (equipmentListSchema)
+ *   equipment guide          Product + Review                  (productReviewSchema)
+ *   YouTube SEO, captions    WebApplication                    (webApplicationSchema)
+ *   FAQ pages                FAQPage                           (faqSchema)
+ *   author pages             ProfilePage                       (authorProfileSchema)
+ *   everything else          WebPage                           (webPageSchema)
+ *
+ * The full Organization and WebSite are published on the home page only (and
+ * the Organization again on About us). Everywhere else a publisher or parent
+ * site is a short inline reference that names it, because search engines do
+ * not follow an @id to an entity defined on another page.
  */
 
 export const SITE_URL = 'https://www.ytcreator.in/';
@@ -17,8 +31,22 @@ const SITE_NAME = 'YT Creator';
 const SITE_DESCRIPTION = 'AI-powered YouTube creator toolkit: SEO, content ideas, captions, analytics.';
 const LOGO_URL = 'https://www.ytcreator.in/assets/Yt%20Creator%20Icon.webp';
 
-const ORGANIZATION = { "@id": `${SITE_URL}#organization` };
-const WEBSITE = { "@id": `${SITE_URL}#website` };
+/** The publisher, as referenced from any page. */
+const ORGANIZATION = {
+  "@type": "Organization",
+  "@id": `${SITE_URL}#organization`,
+  "name": SITE_NAME,
+  "url": SITE_URL,
+  "logo": { "@type": "ImageObject", "url": LOGO_URL }
+};
+
+/** The site a page belongs to, as referenced from any page. */
+const WEBSITE = {
+  "@type": "WebSite",
+  "@id": `${SITE_URL}#website`,
+  "name": SITE_NAME,
+  "url": SITE_URL
+};
 
 /**
  * The absolute URL for a router URL — the page's canonical address.
@@ -40,67 +68,77 @@ export function authorPageUrl(slug: string): string {
   return `${SITE_URL}author/${slug}`;
 }
 
-export function siteBaseSchema(): any[] {
+/** The organization in full: who runs the site, its profiles and contact. */
+function organizationEntity() {
+  return {
+    ...ORGANIZATION,
+    // The brand's own profiles. Search engines use sameAs to tie these
+    // accounts to this site as one entity — the same list the header and
+    // footer icons link to.
+    "sameAs": SOCIAL_PROFILE_URLS,
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer support",
+      "url": `${SITE_URL}contactus`,
+      // The address the site header shows; Google's Organization result
+      // needs an email or a telephone.
+      "email": "support@ytcreator.in",
+      "availableLanguage": "English"
+    }
+  };
+}
+
+/**
+ * The home page: a WebPage, with the Organization and the WebSite in full.
+ *
+ * The WebSite stays here although the page is listed as WebPage +
+ * Organization: Google reads the site name it shows in results from the
+ * WebSite on the home page.
+ */
+export function homePageSchema(name: string, pageUrl: string, description: string): any[] {
   return [
+    { "@context": "https://schema.org", ...organizationEntity() },
     {
       "@context": "https://schema.org",
-      "@type": "Organization",
-      "@id": `${SITE_URL}#organization`,
-      "name": SITE_NAME,
-      "url": SITE_URL,
-      "logo": {
-        "@type": "ImageObject",
-        "url": LOGO_URL
-      },
-      // The brand's own profiles. Search engines use sameAs to tie these
-      // accounts to this site as one entity — the same list the header and
-      // footer icons link to.
-      "sameAs": SOCIAL_PROFILE_URLS,
-      "contactPoint": {
-        "@type": "ContactPoint",
-        "contactType": "customer support",
-        "url": `${SITE_URL}contactus`,
-        // The address the site header shows; Google's Organization result
-        // needs an email or a telephone.
-        "email": "support@ytcreator.in",
-        "availableLanguage": "English"
-      }
-    },
-    {
-      "@context": "https://schema.org",
-      "@type": "WebSite",
-      "@id": `${SITE_URL}#website`,
-      "name": SITE_NAME,
+      ...WEBSITE,
       // The domain spelling, declared as an alternate so Google can tie it to
       // the name above rather than falling back to showing 'ytcreator.in'.
       "alternateName": "ytcreator.in",
-      "url": SITE_URL,
       "description": SITE_DESCRIPTION,
       "inLanguage": "en",
-      "publisher": ORGANIZATION,
-      "potentialAction": {
-        "@type": "SearchAction",
-        "target": {
-          "@type": "EntryPoint",
-          "urlTemplate": `${SITE_URL}blog?search={search_term_string}`
-        },
-        "query-input": "required name=search_term_string"
-      }
-    }
+      "publisher": ORGANIZATION
+    },
+    ...webPageSchema(name, pageUrl, description)
   ];
 }
 
-/*
- * Page types, one per kind of page:
- *   blog post               Article            (articleSchema)
- *   blog list + categories  CollectionPage of Articles (blogListSchema)
- *   equipment guide         Product + Review   (productReviewSchema)
- *   equipment list          CollectionPage     (equipmentListSchema)
- *   YouTube SEO, captions   WebApplication     (webApplicationSchema)
- *   FAQ pages               FAQPage            (faqSchema)
- *   author pages            ProfilePage        (authorProfileSchema)
- *   everything else         WebPage            (webPageSchema)
- */
+/** About us: an AboutPage whose subject is the organization, in full. */
+export function aboutPageSchema(name: string, pageUrl: string, description: string): any[] {
+  return [{
+    "@context": "https://schema.org",
+    "@type": "AboutPage",
+    "@id": pageUrl,
+    "url": pageUrl,
+    "name": name,
+    ...(description ? { "description": description } : {}),
+    "isPartOf": WEBSITE,
+    "mainEntity": organizationEntity()
+  }];
+}
+
+/** Contact us. */
+export function contactPageSchema(name: string, pageUrl: string, description: string): any[] {
+  return [{
+    "@context": "https://schema.org",
+    "@type": "ContactPage",
+    "@id": pageUrl,
+    "url": pageUrl,
+    "name": name,
+    ...(description ? { "description": description } : {}),
+    "isPartOf": WEBSITE,
+    "publisher": ORGANIZATION
+  }];
+}
 
 /**
  * A list page: a CollectionPage whose ItemList holds exactly the entries the
@@ -128,21 +166,32 @@ function collectionPageSchema(name: string, pageUrl: string, items: any[]): any[
 }
 
 /**
- * The blog list (all posts, or one category), with each post on the page as
- * an Article — the same rows the route resolver hands the page, so only posts
- * a reader can see appear.
+ * The blog list (all posts, or one category) as a Blog, listing the posts on
+ * the page being shown — the same rows the route resolver hands the page, so
+ * only posts a reader can see appear. schema.org's blogPost takes
+ * BlogPosting, Article's blog-specific kind.
  */
-export function blogListSchema(name: string, pageUrl: string, posts: any[]): any[] {
-  return collectionPageSchema(name, pageUrl, (posts || []).map(post => ({
-    "item": {
-      "@type": "Article",
-      "headline": post.title,
-      "url": `${SITE_URL}blog/${toSlug(post.title)}/${post.postID}`,
-      ...(toUtcDate(post.publishedDate)
-        ? { "datePublished": toUtcDate(post.publishedDate)!.toISOString() } : {}),
-      ...(post.authorName ? { "author": { "@type": "Person", "name": post.authorName } } : {})
-    }
-  })));
+export function blogSchema(name: string, pageUrl: string, description: string, posts: any[]): any[] {
+  return [{
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    "@id": pageUrl,
+    "url": pageUrl,
+    "name": name,
+    ...(description ? { "description": description } : {}),
+    "isPartOf": WEBSITE,
+    "publisher": ORGANIZATION,
+    ...(posts?.length ? {
+      "blogPost": posts.map(post => ({
+        "@type": "BlogPosting",
+        "headline": post.title,
+        "url": `${SITE_URL}blog/${toSlug(post.title)}/${post.postID}`,
+        ...(toUtcDate(post.publishedDate)
+          ? { "datePublished": toUtcDate(post.publishedDate)!.toISOString() } : {}),
+        ...(post.authorName ? { "author": { "@type": "Person", "name": post.authorName } } : {})
+      }))
+    } : {})
+  }];
 }
 
 /** The equipment list (all guides, or one category): a link to each guide shown. */

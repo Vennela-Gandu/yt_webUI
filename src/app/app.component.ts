@@ -8,7 +8,8 @@ import { DEFAULT_PAGE_META, pageMetaFor } from './utils/page-meta';
 import { AuthorService } from './services/author.service';
 import { blogListPageOf, blogViewKey } from './utils/blog-page.util';
 import {
-  SITE_URL, articleSchema, authorPageUrl, blogListSchema, breadcrumbSchema, faqSchema, pageUrlFor,
+  SITE_URL, aboutPageSchema, articleSchema, authorPageUrl, blogSchema, breadcrumbSchema,
+  contactPageSchema, faqSchema, homePageSchema, pageUrlFor,
   webApplicationSchema, webPageSchema
 } from './utils/schema';
 
@@ -177,11 +178,27 @@ export class AppComponent implements OnInit {
 
     let pageEntities: any[] = [];
 
+    // The page's own title and description, as the head shows them.
+    const title = this.seo.pageTitle();
+    const description = this.seo.pageDescription();
+
     switch (type) {
+      case 'home':
+        pageEntities = homePageSchema(title, this.canonicalUrl(), description);
+        break;
+
+      case 'about':
+        pageEntities = aboutPageSchema(title, this.canonicalUrl(), description);
+        break;
+
+      case 'contact':
+        pageEntities = contactPageSchema(title, this.canonicalUrl(), description);
+        break;
+
       case 'bloglist':
         // Named after the page's own title, which a category page sets to
         // its category ("YouTube Articles & Guides").
-        pageEntities = blogListSchema(this.seo.pageTitle(), this.canonicalUrl(),
+        pageEntities = blogSchema(title, this.canonicalUrl(), description,
           currentBlogs?.posts || []);
         break;
 
@@ -224,14 +241,21 @@ export class AppComponent implements OnInit {
         break;
     }
 
-    // Every other page — the home page, the legal and company pages, a FAQ
-    // category with no questions yet, a missing article — is a plain WebPage.
-    if (!pageEntities.length) {
-      pageEntities = webPageSchema(this.seo.pageTitle(), this.canonicalUrl(),
-        this.seo.pageDescription());
-    }
+    if (type === 'faq') {
+      // The FAQ section is an FAQPage and nothing else — not even the
+      // site-wide Organization and WebSite, which every other page carries.
+      // A category with no questions yet publishes nothing: an FAQPage
+      // without questions is invalid, and the page is noindex below.
+      this.seo.setSchema(pageEntities);
+    } else {
+      // Every other page — the home page, the legal and company pages, a
+      // missing article — is a plain WebPage.
+      if (!pageEntities.length) {
+        pageEntities = webPageSchema(title, this.canonicalUrl(), description);
+      }
 
-    this.seo.setPageSchema(pageEntities);
+      this.seo.setPageSchema(pageEntities);
+    }
 
     // A listing that loaded and came back empty — a blog or FAQ category
     // with nothing in it yet — is a placeholder page: kept out of search

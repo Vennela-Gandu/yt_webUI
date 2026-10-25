@@ -166,8 +166,11 @@
       <h3>Related Posts</h3>
 
       <ul>
+        <!-- Real links, like Read Next and Latest Article: crawlable, and they
+             open in a new tab. The component re-renders for the new article
+             (see ngOnInit). -->
         <li *ngFor="let p of relatedPosts">
-          <a (click)="openRelatedPost(p.slug)">
+          <a [routerLink]="['/blog', p.slug, p.postID]">
             {{ p.title }}
           </a>
         </li>

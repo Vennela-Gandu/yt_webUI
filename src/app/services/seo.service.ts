@@ -1,7 +1,6 @@
 import { Injectable, Inject, PLATFORM_ID } from '@angular/core';
 import { DOCUMENT, isPlatformServer } from '@angular/common';
 import { Title } from '@angular/platform-browser';
-import { siteBaseSchema } from '../utils/schema';
 
 /** Shown beside a shared link when the page has no picture of its own. */
 const SITE_SHARE_IMAGE = 'https://www.ytcreator.in/assets/Yt%20Creator%20Icon.png';
@@ -187,11 +186,12 @@ export class SeoService {
   }
 
   /**
-   * The page's JSON-LD: the site-wide entities plus the page's own, built
-   * with the functions in utils/schema.ts.
+   * The page's JSON-LD, built with the functions in utils/schema.ts. Each
+   * page publishes only its own entities; the full Organization and WebSite
+   * are part of the home page's (homePageSchema).
    */
   setPageSchema(pageEntities: any[]) {
-    this.setSchema([...siteBaseSchema(), ...pageEntities]);
+    this.setSchema(pageEntities);
   }
 
   setSchema(schema: any) {
@@ -206,9 +206,15 @@ export class SeoService {
     // The old block is removed at the moment the new one goes in, not before
     // the deferral: removing it early let two calls in the same tick each
     // append a block, leaving the page with duplicate JSON-LD.
+    // An empty list leaves the page with no JSON-LD block at all, rather
+    // than an empty one.
+    const isEmpty = Array.isArray(schema) && schema.length === 0;
+
     const replace = () => {
       this.document.getElementById('schema-org')?.remove();
-      this.document.head.appendChild(script);
+      if (!isEmpty) {
+        this.document.head.appendChild(script);
+      }
     };
 
     if (isPlatformServer(this.platformId)) {

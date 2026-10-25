@@ -10,4 +10,7 @@ import { SOCIAL_LINKS } from '../utils/social-links';
 export class FooterComponent {
   // Shared with the header and the Organization JSON-LD.
   socialLinks = SOCIAL_LINKS;
+
+  /** The copyright year: always the current one, so it never needs editing. */
+  readonly currentYear = new Date().getFullYear();
 }

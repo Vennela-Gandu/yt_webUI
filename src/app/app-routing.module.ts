@@ -36,7 +36,8 @@ import { BlogListResolver } from './services/blog-list.resolver';
 const routes: Routes = [
   {
     path: '',
-    component: HomeComponent
+    component: HomeComponent,
+    data: { schema: 'home' }
   },
   {
     path: 'youtubeseo',
@@ -190,7 +191,8 @@ const routes: Routes = [
   },
   {
     path: 'contactus',
-    loadComponent: () => import('./contactus/contactus.component').then(m => m.ContactusComponent)
+    loadComponent: () => import('./contactus/contactus.component').then(m => m.ContactusComponent),
+    data: { schema: 'contact' }
   },
   {
     path: 'privacy-policy',
@@ -210,7 +212,8 @@ const routes: Routes = [
   },
   {
     path: 'aboutus',
-    loadComponent: () => import('./aboutus/aboutus.component').then(m => m.AboutusComponent)
+    loadComponent: () => import('./aboutus/aboutus.component').then(m => m.AboutusComponent),
+    data: { schema: 'about' }
   },
   {
     // Linked from the block at the foot of About Us, and nested under it.
@@ -240,7 +243,9 @@ const routes: Routes = [
     path: 'blog/:title/:id',
     component: PostDetailComponent,
     resolve: { post: PostResolver },
-    data: { schema: 'post', ogType: 'article' }
+    // The component titles the page after the article (PostDetailComponent
+    // .setPost), including when a Read Next or Related link opens another.
+    data: { schema: 'post', ogType: 'article', meta: 'component' }
   },
   // Blog filtered by category (optional, SEO friendly)
   

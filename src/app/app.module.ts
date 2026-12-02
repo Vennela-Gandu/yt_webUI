@@ -26,10 +26,7 @@ import { SocialmediabiogeneratorComponent } from './socialmediabiogenerator/soci
 import { CompetitoranalysisyoutubeComponent } from './competitoranalysisyoutube/competitoranalysisyoutube.component';
 import { CompetitoranalysisinstagramComponent } from './competitoranalysisinstagram/competitoranalysisinstagram.component';
 import { CompetitoranalysislinkedinComponent } from './competitoranalysislinkedin/competitoranalysislinkedin.component';
-import { YoutubecontentsuggestionsComponent } from './youtubecontentsuggestions/youtubecontentsuggestions.component';
-import { InstagramcontentsuggestionsComponent } from './instagramcontentsuggestions/instagramcontentsuggestions.component';
-import { YoutubestrategysuggestionsComponent } from './youtubestrategysuggestions/youtubestrategysuggestions.component';
-import { ShortvideossuggestionsComponent } from './shortvideossuggestions/shortvideossuggestions.component';
+import { ContentToolComponent } from './content-tool/content-tool.component';
 import { MonetizationComponent } from './monetization/monetization.component';
 import { EquipmentComponent } from './equipment/equipment.component';
 import { CommunityComponent } from './community/community.component';
@@ -68,10 +65,7 @@ import { EquipmentDetailComponent } from './equipment-detail/equipment-detail.co
         CompetitoranalysisyoutubeComponent,
         CompetitoranalysisinstagramComponent,
         CompetitoranalysislinkedinComponent,
-        YoutubecontentsuggestionsComponent,
-        InstagramcontentsuggestionsComponent,
-        YoutubestrategysuggestionsComponent,
-        ShortvideossuggestionsComponent,
+        ContentToolComponent,
         MonetizationComponent,
         EquipmentComponent,
         CommunityComponent,

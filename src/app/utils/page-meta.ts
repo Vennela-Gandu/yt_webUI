@@ -473,38 +473,38 @@ export const PAGE_META: { [path: string]: PageMeta } = {
   },
 
   'contentideas': {
-    title: 'Content Ideas for YouTube & Instagram | YT Creator',
+    title: 'Content Ideas for YouTube & Instagram Creators | YT Creator',
     description:
-      'Discover high-performing content topics for YouTube, Instagram, Shorts and ' +
-      'Reels, with idea generators and strategy suggestions for growing your channel.'
+      'Research-based content ideas for YouTube videos, Instagram posts, Shorts and ' +
+      'Reels, based on what creators in your country and niche publish.'
   },
 
   'contentideas/youtubecontentsuggestions': {
-    title: 'YouTube Content Ideas Generator | YT Creator',
+    title: 'YouTube Content Ideas for Your Niche | YT Creator',
     description:
-      'Get YouTube video ideas tailored to your niche and audience, so you always ' +
-      'know what to film next and can plan a consistent upload schedule.'
+      'Discover the YouTube content comparable channels in your country and niche ' +
+      'are publishing, with source links and new ideas for your channel.'
   },
 
   'contentideas/instagramcontentsuggestions': {
-    title: 'Instagram Content Ideas Generator | YT Creator',
+    title: 'Instagram Content Ideas: Reels, Carousels & Posts | YT Creator',
     description:
-      'Get Instagram post, carousel and Reel ideas for your niche, and plan ' +
-      'content that keeps your audience engaged and your account growing.'
-  },
-
-  'contentideas/youtubestrategysuggestions': {
-    title: 'YouTube Content Strategy Suggestions | YT Creator',
-    description:
-      'Content strategy suggestions for YouTube creators: plan video series, ' +
-      'formats and upload cadence around your goals and your audience.'
+      'Researched Instagram Reel, long-form video, carousel and post ideas for your niche, country ' +
+      'and language, each with a hook, structure and the sources behind it.'
   },
 
   'contentideas/shortvideossuggestions': {
-    title: 'Shorts & Reels Ideas Generator | YT Creator',
+    title: 'YouTube Shorts & Instagram Reels Ideas | YT Creator',
     description:
-      'Short-form video ideas for YouTube Shorts and Instagram Reels: quick, ' +
-      'repeatable formats that fit your niche and are easy to film.'
+      'Short-form video ideas based on Shorts and Reels in your niche and language: ' +
+      'hooks, structure and editing approach, mostly under a minute.'
+  },
+
+  'contentideas/nichecontentideas': {
+    title: 'Content Ideas for Niche Creators | YT Creator',
+    description:
+      'Researched content ideas for your niche in any format or length, from tutorials ' +
+      'and explainers to interviews, live sessions and documentaries.'
   },
 
   'analysis': {

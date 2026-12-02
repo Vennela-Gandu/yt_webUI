@@ -14,10 +14,7 @@ import { CaptiongeneratorComponent } from './captiongenerator/captiongenerator.c
 import { CompetitoranalysisyoutubeComponent } from './competitoranalysisyoutube/competitoranalysisyoutube.component';
 import { CompetitoranalysisinstagramComponent } from './competitoranalysisinstagram/competitoranalysisinstagram.component';
 import { CompetitoranalysislinkedinComponent } from './competitoranalysislinkedin/competitoranalysislinkedin.component';
-import { YoutubecontentsuggestionsComponent } from './youtubecontentsuggestions/youtubecontentsuggestions.component';
-import { InstagramcontentsuggestionsComponent } from './instagramcontentsuggestions/instagramcontentsuggestions.component';
-import { YoutubestrategysuggestionsComponent } from './youtubestrategysuggestions/youtubestrategysuggestions.component';
-import { ShortvideossuggestionsComponent } from './shortvideossuggestions/shortvideossuggestions.component';
+import { ContentToolComponent } from './content-tool/content-tool.component';
 import { MonetizationComponent } from './monetization/monetization.component';
 import { EquipmentComponent } from './equipment/equipment.component';
 import { CommunityComponent } from './community/community.component';
@@ -88,23 +85,14 @@ const routes: Routes = [
   {
     path: 'contentideas',
     component: ContentideasComponent,
+    // One page serves all four tools; data.tool says which.
     children: [
-      {
-        path: 'youtubecontentsuggestions',
-        component: YoutubecontentsuggestionsComponent
-      },
-      {
-        path: 'instagramcontentsuggestions',
-        component: InstagramcontentsuggestionsComponent
-      },
-      {
-        path: 'youtubestrategysuggestions',
-        component: YoutubestrategysuggestionsComponent
-      },
-      {
-        path: 'shortvideossuggestions',
-        component: ShortvideossuggestionsComponent
-      },
+      { path: 'youtubecontentsuggestions', component: ContentToolComponent, data: { tool: 'youtube' } },
+      { path: 'instagramcontentsuggestions', component: ContentToolComponent, data: { tool: 'instagram' } },
+      // The Strategy Sessions tool was removed; old links go to the Content Ideas page.
+      { path: 'youtubestrategysuggestions', redirectTo: '', pathMatch: 'full' },
+      { path: 'shortvideossuggestions', component: ContentToolComponent, data: { tool: 'shorts' } },
+      { path: 'nichecontentideas', component: ContentToolComponent, data: { tool: 'niche' } },
     ]
   },
   {

@@ -87,6 +87,20 @@
     transition: max-height 0.4s ease-in;
   }
 
+  /* An open answer longer than the box scrolls inside it rather than being
+     cut off - on a phone the text wraps into far more lines than on desktop. */
+  .faq-answer.open {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #94a3b8 transparent;
+  }
+
+  @media (max-width: 768px) {
+    .faq-answer.open {
+      max-height: 65vh;
+    }
+  }
+
   .faq-answer p {
     padding: 0 24px 20px;
     color: #000000;

@@ -51,6 +51,15 @@ export class EquipmentDetailComponent implements OnInit {
   /** Other guides in the same categories, shown under the article. */
   relatedEquipment: any[] = [];
 
+  /** The single related guide promoted to "Try This". */
+  tryThis: any = null;
+
+  /** The newest published guide, whichever category it belongs to. */
+  latestEquipment: any = null;
+
+  /** Newest-first candidates for that slot, minus the guide being read. */
+  private latestCandidates: any[] = [];
+
   /** Shows "Copied!" for a moment after the copy-link button is used. */
   copied = false;
 
@@ -134,6 +143,9 @@ export class EquipmentDetailComponent implements OnInit {
     this.isLoading = true;
     this.notFound = false;
     this.relatedEquipment = [];
+    this.tryThis = null;
+    this.latestEquipment = null;
+    this.latestCandidates = [];
     this.likes = 0;
     this.dislikes = 0;
     this.myReaction = null;
@@ -228,13 +240,45 @@ export class EquipmentDetailComponent implements OnInit {
     }
 
     this.loadRelated(id, slug);
+    this.loadLatest(slug);
   }
 
-  /** Same shape as the blog's related-posts list: five title links. */
+  /**
+   * The newest published guide, skipping this one so the suggestion never
+   * points at the page the visitor is already on. The list API returns
+   * guides newest-published first.
+   */
+  private loadLatest(currentSlug: string): void {
+    this.service.getList(1, 5, '', null, true).subscribe({
+      next: res => {
+        this.latestCandidates = (res?.equipments || [])
+          .map((e: any) => ({ ...e, slug: toSlug(e.title) }))
+          .filter((e: any) => e.slug !== currentSlug);
+        this.pickLatest();
+      },
+      // A failure leaves the suggestion out; it is not worth an error message.
+      error: () => { this.latestCandidates = []; this.latestEquipment = null; }
+    });
+  }
+
+  /**
+   * The newest guide that "Try This" is not already offering.
+   * Called from both loads because either can finish first.
+   */
+  private pickLatest(): void {
+    this.latestEquipment = this.latestCandidates
+      .find(e => e.slug !== this.tryThis?.slug) || null;
+  }
+
+  /**
+   * Same shape as the blog's related list: the closest related guide becomes
+   * "Try This" (only when it is a close match), and up to five more are
+   * listed below it.
+   */
   loadRelated(id: number, currentSlug: string): void {
     if (!id) { return; }
 
-    this.service.getRelated(id, 8).subscribe({
+    this.service.getRelated(id, 9).subscribe({
       next: rows => {
         const seen = new Set<string>([currentSlug]);
         const list: any[] = [];
@@ -246,12 +290,19 @@ export class EquipmentDetailComponent implements OnInit {
           if (seen.has(slug)) { continue; }
           seen.add(slug);
           list.push({ ...row, slug });
-          if (list.length === 5) { break; }
+          if (list.length === 6) { break; }
         }
 
-        this.relatedEquipment = list;
+        // The API ranks close matches (same specific sub category or same
+        // brand) first and flags them. Only one of those is promoted to
+        // "Try This" — and dropped from the list, so it is never offered
+        // twice. With no close match the card is left out rather than
+        // suggesting something unrelated.
+        this.tryThis = list[0]?.isCloseMatch ? list[0] : null;
+        this.relatedEquipment = this.tryThis ? list.slice(1) : list.slice(0, 5);
+        this.pickLatest();
       },
-      error: () => this.relatedEquipment = []
+      error: () => { this.relatedEquipment = []; this.tryThis = null; }
     });
   }
 

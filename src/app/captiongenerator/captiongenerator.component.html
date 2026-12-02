@@ -1,58 +1,252 @@
-
-
 <div class="generator-container">
-  <!-- LEFT PANEL -->
-  <div class="panel left-panel">
-    <h1 class="page-title">✨ Caption & Hashtag Generator</h1>
-    <p class="subtitle">Enter your topic and let AI create engaging captions and trending hashtags for your social media posts.</p>
+  <!-- LEFT PANEL: the brief -->
+  <form class="panel left-panel" (ngSubmit)="generateContent()" novalidate>
+    <h1 class="page-title">✨ Caption &amp; Hashtag Generator</h1>
+    <p class="subtitle">Enter your topic, pick your platforms, and get three platform-optimized captions for each one, with hashtags and an optimization score.</p>
 
-    <label>Your Topic</label>
+    <label class="field-label" for="cap-topic">Your Topic</label>
+    <input id="cap-topic" name="topic" type="text" maxlength="300"
+           placeholder="e.g. How to grow a YouTube channel organically"
+           [(ngModel)]="topic"
+           [attr.aria-invalid]="submitted && topicMissing"
+           [attr.aria-describedby]="submitted && topicMissing ? 'cap-topic-error' : null" />
+    <p class="field-error" id="cap-topic-error" *ngIf="submitted && topicMissing">Enter a topic to generate captions.</p>
 
+    <!-- Platforms -->
+    <fieldset class="platform-step" [attr.aria-describedby]="'cap-platform-desc'">
+      <legend class="step-heading">Where would you like to publish your captions?</legend>
+      <p class="step-desc" id="cap-platform-desc">Select one or multiple platforms. We'll generate captions specifically optimized for each selected platform.</p>
 
-    <input type="text"
-           placeholder="Enter your topic (e.g. YouTube SEO, Travel Vlog)"
-           [(ngModel)]="topic" />
+      <div class="platform-toolbar">
+        <span class="selected-count" aria-live="polite">
+          <strong>{{ selectedPlatforms.size }}</strong> of {{ platformOptions.length }} platform{{ platformOptions.length === 1 ? '' : 's' }} selected
+        </span>
+        <span class="toolbar-actions">
+          <button type="button" class="link-btn" (click)="selectAll()" [disabled]="allSelected">Select All</button>
+          <button type="button" class="link-btn" (click)="clearSelection()" [disabled]="platformsMissing">Clear Selection</button>
+        </span>
+      </div>
 
-    <button class="generate-btn" (click)="generateContent()" [disabled]="isLoading">
-      {{ isLoading ? 'Generating...' : 'Generate' }}
+      <div class="platform-grid">
+        <label class="platform-card" *ngFor="let p of platformOptions" [class.selected]="isSelected(p.name)">
+          <input type="checkbox" [checked]="isSelected(p.name)" (change)="togglePlatform(p.name)" [name]="'platform-' + p.name" />
+          <i class="platform-icon {{ p.icon }}" aria-hidden="true"></i>
+          <span class="platform-text">
+            <span class="platform-name">{{ p.name }}</span>
+            <span class="platform-hint">{{ p.hint }}</span>
+          </span>
+        </label>
+      </div>
+      <p class="selection-notice" *ngIf="selectionNotice" role="status">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i> {{ selectionNotice }}
+      </p>
+      <p class="field-error" *ngIf="submitted && platformsMissing" role="alert">Select at least one platform to continue.</p>
+    </fieldset>
+
+    <!-- Caption settings -->
+    <div class="options-grid">
+      <div class="option">
+        <label class="field-label" for="cap-type">Content Type</label>
+        <select id="cap-type" name="contentType" [(ngModel)]="contentType">
+          <option *ngFor="let o of contentTypes" [value]="o">{{ o }}</option>
+        </select>
+      </div>
+      <div class="option">
+        <label class="field-label" for="cap-tone">Tone</label>
+        <select id="cap-tone" name="tone" [(ngModel)]="tone">
+          <option *ngFor="let o of tones" [value]="o">{{ o }}</option>
+        </select>
+      </div>
+      <div class="option">
+        <label class="field-label" for="cap-lang">Language</label>
+        <select id="cap-lang" name="language" [(ngModel)]="language">
+          <option *ngFor="let o of languages" [value]="o">{{ o }}</option>
+        </select>
+      </div>
+      <div class="option">
+        <label class="field-label" for="cap-length">Caption Length</label>
+        <select id="cap-length" name="captionLength" [(ngModel)]="captionLength">
+          <option *ngFor="let o of captionLengths" [value]="o">{{ o }}</option>
+        </select>
+      </div>
+      <div class="option option-wide">
+        <label class="field-label" for="cap-audience">Target Audience <span class="optional">(optional)</span></label>
+        <input id="cap-audience" name="targetAudience" type="text" maxlength="100"
+               placeholder="e.g. Content creators, small business owners"
+               [(ngModel)]="targetAudience" />
+      </div>
+    </div>
+
+    <button type="submit" class="generate-btn" [disabled]="isLoading">
+      <span *ngIf="!isLoading">Generate Captions<ng-container *ngIf="selectedPlatforms.size > 0"> for {{ selectedPlatforms.size }} Platform{{ selectedPlatforms.size === 1 ? '' : 's' }}</ng-container></span>
+      <span *ngIf="isLoading"><span class="spinner" aria-hidden="true"></span> Generating…</span>
     </button>
 
-    <p class="error" id="errorMessage"></p>
-  </div>
+    <p class="error" role="alert" *ngIf="errorMessage">{{ errorMessage }}</p>
+  </form>
 
-  <!-- RIGHT PANEL -->
-  <div class="panel right-panel">
-    <!-- Empty State (Initial View) -->
-    <div class="empty-state" id="emptyState" *ngIf="captions && captions.length<=0">
-      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <!-- RIGHT PANEL: results -->
+  <div class="panel right-panel" aria-live="polite" [attr.aria-busy]="isLoading">
+
+    <!-- Loading (first generation) -->
+    <div class="empty-state" *ngIf="isLoading && results.length === 0">
+      <span class="spinner spinner-lg" aria-hidden="true"></span>
+      <h2>Writing your captions…</h2>
+      <p>Each platform gets its own three captions. This usually takes 10–20 seconds.</p>
+    </div>
+
+    <!-- Empty -->
+    <div class="empty-state" *ngIf="!isLoading && results.length === 0">
+      <svg fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
       </svg>
       <h2>Your Results Will Appear Here</h2>
-      <p>Enter a topic and click generate to see your captions and hashtags</p>
-      
+      <p>Enter a topic, choose your platforms and click generate to see captions for each platform.</p>
     </div>
 
-    <!-- Results Section -->
-    <div class="result-section" id="resultsSection" *ngIf="captions && captions.length>0">
-      <!-- Captions -->
-      <div class="result-card">
-        <h3>📝 Caption Suggestions</h3>
+    <!-- Results -->
+    <div class="result-section" *ngIf="results.length > 0" [class.refreshing]="isLoading">
+      <p class="refresh-note" *ngIf="isLoading"><span class="spinner" aria-hidden="true"></span> Generating new captions… your current results stay here until they're ready.</p>
 
-        <div class="result-item" *ngFor="let caption of captions">
-          <p>{{ caption }}</p>
-          <button (click)="copy(caption)">Copy</button>
+      <div class="platform-tabs" role="tablist" aria-label="Caption results by platform">
+        <button type="button" role="tab" class="platform-tab"
+                *ngFor="let set of results; let i = index"
+                [id]="tabId(set.platform)"
+                [attr.aria-selected]="set.platform === activePlatform"
+                [attr.aria-controls]="panelId(set.platform)"
+                [attr.tabindex]="set.platform === activePlatform ? 0 : -1"
+                [class.active]="set.platform === activePlatform"
+                [class.failed]="!set.success"
+                (click)="selectTab(set.platform)"
+                (keydown)="onTabKey($event, i)">
+          <i class="{{ iconFor(set.platform) }}" aria-hidden="true"></i>
+          <span>{{ set.platform }}</span>
+          <span class="tab-count" *ngIf="set.success">{{ set.captions.length }}<span class="sr-only"> captions</span></span>
+          <span class="tab-count tab-count-error" *ngIf="!set.success" title="Generation failed"><i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i><span class="sr-only">failed</span></span>
+        </button>
+      </div>
+
+      <div *ngIf="activeSet as set" class="platform-panel" role="tabpanel" [id]="panelId(set.platform)" [attr.aria-labelledby]="tabId(set.platform)">
+        <h2 class="platform-heading">
+          <i class="{{ iconFor(set.platform) }}" aria-hidden="true"></i>
+          {{ set.platform }} Captions
+          <span class="heading-count" *ngIf="set.success">{{ set.captions.length }} caption{{ set.captions.length === 1 ? '' : 's' }}</span>
+        </h2>
+
+        <div class="platform-error" *ngIf="!set.success" role="alert">
+          <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+          {{ set.error || 'Captions for this platform could not be generated.' }} Results for your other platforms are unaffected.
         </div>
+        <p class="platform-warning" *ngIf="set.success && set.error">{{ set.error }}</p>
 
+        <article class="caption-card" *ngFor="let c of set.captions; let i = index; trackBy: trackById"
+                 [class.is-regenerating]="state(c.captionId).regenerating"
+                 [attr.aria-busy]="state(c.captionId).regenerating">
+
+          <div class="card-overlay" *ngIf="state(c.captionId).regenerating">
+            <span class="spinner spinner-lg" aria-hidden="true"></span>
+            <span>Regenerating this caption…</span>
+          </div>
+
+          <header class="card-head">
+            <div>
+              <span class="variation-index">Caption {{ i + 1 }}</span>
+              <h3 class="variation-title">{{ c.variationType }}</h3>
+            </div>
+            <button type="button" class="score-ring score-{{ scoreBand(c.optimizationScore) }}"
+                    (click)="toggleBreakdown(c)"
+                    [attr.aria-expanded]="state(c.captionId).breakdownOpen"
+                    [attr.aria-controls]="'bd-' + c.captionId"
+                    [attr.aria-label]="set.platform + ' Caption Optimization Score ' + c.optimizationScore + ' out of 100. View score breakdown.'">
+              <svg viewBox="0 0 64 64" aria-hidden="true">
+                <circle class="ring-track" cx="32" cy="32" r="26"></circle>
+                <circle class="ring-value" cx="32" cy="32" r="26"
+                        [attr.stroke-dasharray]="ringCircumference"
+                        [attr.stroke-dashoffset]="ringOffset(c.optimizationScore)"></circle>
+              </svg>
+              <span class="ring-label"><strong>{{ c.optimizationScore }}</strong><small>/100</small></span>
+            </button>
+          </header>
+          <p class="score-caption">{{ set.platform }} Caption Optimization Score</p>
+
+          <p class="caption-text">{{ c.caption }}</p>
+
+          <p class="char-count" [class.over]="overLimit(c, set)">
+            {{ c.characterCount | number }} characters
+            <ng-container *ngIf="c.hashtags.length"> · {{ c.characterCountWithHashtags | number }} with hashtags</ng-container>
+            · {{ set.platform }} limit {{ c.characterLimit | number }}
+          </p>
+
+          <dl class="meta">
+            <div class="meta-row" *ngIf="c.primaryKeywords.length">
+              <dt>Primary keywords</dt>
+              <dd><span class="chip chip-primary" *ngFor="let k of c.primaryKeywords">{{ k }}</span></dd>
+            </div>
+            <div class="meta-row" *ngIf="c.relatedKeywords.length">
+              <dt>Related keywords</dt>
+              <dd><span class="chip" *ngFor="let k of c.relatedKeywords">{{ k }}</span></dd>
+            </div>
+            <div class="meta-row" *ngIf="c.hashtags.length">
+              <dt>Suggested hashtags</dt>
+              <dd><span class="chip chip-tag" *ngFor="let t of c.hashtags">{{ t }}</span></dd>
+            </div>
+            <div class="meta-row" *ngIf="c.cta">
+              <dt>Suggested CTA</dt>
+              <dd class="cta-text">{{ c.cta }}</dd>
+            </div>
+          </dl>
+
+          <div class="card-actions">
+            <button type="button" class="action-btn" (click)="copyCaption(c)">
+              <i class="fa-regular fa-copy" aria-hidden="true"></i>
+              {{ state(c.captionId).copied === 'caption' ? 'Copied!' : 'Copy Caption' }}
+            </button>
+            <button type="button" class="action-btn" (click)="copyHashtags(c)" [disabled]="!c.hashtags.length">
+              <i class="fa-solid fa-hashtag" aria-hidden="true"></i>
+              {{ state(c.captionId).copied === 'hashtags' ? 'Copied!' : 'Copy Hashtags' }}
+            </button>
+            <button type="button" class="action-btn action-regen" (click)="regenerate(set, i)" [disabled]="state(c.captionId).regenerating">
+              <i class="fa-solid fa-arrows-rotate" aria-hidden="true"></i>
+              {{ state(c.captionId).regenerating ? 'Regenerating…' : 'Regenerate' }}
+            </button>
+            <button type="button" class="action-btn action-link" (click)="toggleBreakdown(c)"
+                    [attr.aria-expanded]="state(c.captionId).breakdownOpen" [attr.aria-controls]="'bd-' + c.captionId">
+              {{ state(c.captionId).breakdownOpen ? 'Hide Score Breakdown' : 'View Score Breakdown' }}
+            </button>
+          </div>
+
+          <p class="card-error" role="alert" *ngIf="state(c.captionId).error">{{ state(c.captionId).error }}</p>
+
+          <section class="breakdown" [id]="'bd-' + c.captionId" *ngIf="state(c.captionId).breakdownOpen">
+            <h4>Score breakdown</h4>
+            <ul class="breakdown-list">
+              <li *ngFor="let p of c.scoreBreakdown">
+                <div class="bd-head">
+                  <span class="bd-name">{{ p.name }}</span>
+                  <span class="bd-score">{{ p.score }} / {{ p.maxScore }}</span>
+                </div>
+                <div class="bd-bar" role="progressbar" [attr.aria-valuenow]="p.score" aria-valuemin="0" [attr.aria-valuemax]="p.maxScore" [attr.aria-label]="p.name">
+                  <span class="bd-fill fill-{{ paramBand(p) }}" [style.width.%]="percent(p)"></span>
+                </div>
+                <p class="bd-explain">{{ p.explanation }}</p>
+                <ul class="bd-suggestions" *ngIf="p.suggestions.length">
+                  <li *ngFor="let s of p.suggestions">{{ s }}</li>
+                </ul>
+              </li>
+            </ul>
+            <div class="suggestions-box" *ngIf="c.improvementSuggestions.length">
+              <h5>How to improve this caption</h5>
+              <ul><li *ngFor="let s of c.improvementSuggestions">{{ s }}</li></ul>
+            </div>
+            <p class="bd-version">Scored against {{ set.platform }} guideline set {{ c.guidelineVersion }}.</p>
+          </section>
+        </article>
       </div>
 
-      <!-- Hashtags -->
-      <div class="result-card">
-        <h3>#️⃣ Trending Hashtags</h3>
-        <p class="hashtags">
-          <span *ngFor="let tag of hashtags">{{ tag }}</span>
-        </p>
-        <button (click)="copyAll()">Copy All</button>
-      </div>
+      <p class="score-disclaimer">
+        <i class="fa-solid fa-circle-info" aria-hidden="true"></i>
+        {{ scoreDisclaimer || 'The Caption Optimization Score is an estimated internal content-quality score. It does not predict or guarantee search ranking, impressions, reach, views or engagement.' }}
+      </p>
     </div>
   </div>
 </div>
@@ -76,7 +270,9 @@
 
     <h3>What Can You Generate?</h3>
     <ul>
-      <li>Social media captions</li>
+      <li>Platform-specific captions for Instagram, Facebook, LinkedIn, TikTok and X</li>
+      <li>Three caption styles per platform: SEO-optimized, engagement-focused and short &amp; catchy</li>
+      <li>A caption optimization score with tips to improve each caption</li>
       <li>Relevant hashtags</li>
       <li>Short and catchy captions</li>
       <li>Promotional captions</li>
@@ -88,9 +284,9 @@
     <p>Using the tool is simple:</p>
     <ol>
       <li>Enter your topic, keyword, or content idea.</li>
-      <li>Select the relevant platform or content type.</li>
-      <li>Generate your caption and hashtags.</li>
-      <li>Review, edit, and customize the result.</li>
+      <li>Select one or more platforms (or General for a platform-neutral set), then choose the content type, tone, language and length.</li>
+      <li>Generate three captions and hashtags for each platform.</li>
+      <li>Check the optimization score and regenerate any caption you don't like.</li>
       <li>Copy the caption and use it in your post.</li>
     </ol>
     <p>No login or professional writing experience is required.</p>

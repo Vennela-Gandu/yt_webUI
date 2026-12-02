@@ -1612,6 +1612,11 @@ button {
 .fa-user-pen:before { content: "\f4ff"; }
 .fa-users-gear:before { content: "\f509"; }
 
+/* Icons added for the multi-platform caption generator. */
+.fa-copy:before { content: "\f0c5"; }
+.fa-hashtag:before { content: "\f292"; }
+.fa-tiktok:before { content: "\e07b"; }
+
 /* ===============================
    Skip link
 ================================ */

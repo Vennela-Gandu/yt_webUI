@@ -1703,3 +1703,11 @@ a.learn-more-btn {
   color: inherit;
   text-decoration: none;
 }
+
+/* On mobile the categories sidebar would stack under the whole page; the
+   floating <app-category-menu> tab on the right edge replaces it there. */
+@media (max-width: 900px) {
+  .blog-layout > .blog-sidebar {
+    display: none;
+  }
+}

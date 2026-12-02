@@ -1,0 +1,65 @@
+<ng-container *ngIf="hasItems">
+
+  <!-- The tab on the right edge: always on screen, whatever the scroll. -->
+  <button type="button"
+          class="category-tab"
+          [class.open]="open"
+          (click)="toggle()"
+          [attr.aria-expanded]="open"
+          [attr.aria-controls]="panelId"
+          [attr.aria-label]="open ? 'Close ' + title.toLowerCase() : 'Open ' + title.toLowerCase()">
+    <i class="fa-solid fa-layer-group" aria-hidden="true"></i>
+    <span class="category-tab-label">{{ title }}</span>
+  </button>
+
+  <div class="category-backdrop" *ngIf="open" (click)="close()"></div>
+
+  <!-- In the markup even while closed, so its links are always crawlable. -->
+  <nav class="category-panel"
+       [id]="panelId"
+       [class.open]="open"
+       [attr.aria-hidden]="!open"
+       [attr.aria-label]="title">
+
+    <div class="category-panel-head">
+      <span>{{ title }}</span>
+      <button type="button" class="category-close" (click)="close()" aria-label="Close">×</button>
+    </div>
+
+    <div class="category-panel-body">
+      <a *ngIf="allLink"
+         class="category-link all"
+         [routerLink]="allLink"
+         routerLinkActive="active"
+         [routerLinkActiveOptions]="exactPath"
+         ariaCurrentWhenActive="page"
+         [attr.tabindex]="open ? null : -1">
+        {{ allLabel }}
+      </a>
+
+      <div class="category-group" *ngFor="let g of groups">
+        <ng-container *ngIf="g.heading">
+          <a *ngIf="g.headingLink; else plainHeading"
+             class="category-heading"
+             [routerLink]="g.headingLink"
+             [attr.tabindex]="open ? null : -1">{{ g.heading }}</a>
+          <ng-template #plainHeading>
+            <span class="category-heading">{{ g.heading }}</span>
+          </ng-template>
+        </ng-container>
+
+        <a *ngFor="let item of g.items"
+           class="category-link"
+           [class.sub]="g.heading"
+           [routerLink]="item.link"
+           routerLinkActive="active"
+           [routerLinkActiveOptions]="exactPath"
+           ariaCurrentWhenActive="page"
+           [attr.tabindex]="open ? null : -1">
+          {{ item.name }}
+        </a>
+      </div>
+    </div>
+  </nav>
+
+</ng-container>

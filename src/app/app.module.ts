@@ -45,9 +45,11 @@ import { FaqsComponent } from './faqs/faqs.component';
 import { LoaderInterceptor } from './services/loader.interceptor';
 import { LoaderComponent } from './loader/loader.component';
 import { EquipmentDetailComponent } from './equipment-detail/equipment-detail.component';
+import { CategoryMenuComponent } from './components/category-menu/category-menu.component';
 
 @NgModule({ declarations: [
   AppComponent,
+        CategoryMenuComponent,
         ContentFormComponent,
         ContentResultsComponent,
         HomeComponent,

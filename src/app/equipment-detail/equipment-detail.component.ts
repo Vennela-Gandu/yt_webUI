@@ -11,6 +11,7 @@ import { withPostDates } from '../utils/date.util';
 import { prepareArticleBody } from '../utils/article-html.util';
 import { shareImageFor } from '../utils/share-image';
 import { SITE_URL, authorPageUrl, breadcrumbSchema, pageUrlFor, productReviewSchema } from '../utils/schema';
+import { CategoryMenuGroup } from '../components/category-menu/category-menu.component';
 
 @Component({
   selector: 'app-equipment-detail',
@@ -50,6 +51,9 @@ export class EquipmentDetailComponent implements OnInit {
 
   /** Other guides in the same categories, shown under the article. */
   relatedEquipment: any[] = [];
+
+  /** Equipment categories for the mobile menu. */
+  menuGroups: CategoryMenuGroup[] = [];
 
   /** Shows "Copied!" for a moment after the copy-link button is used. */
   copied = false;
@@ -118,6 +122,11 @@ export class EquipmentDetailComponent implements OnInit {
   ngOnInit(): void {
     // Loads (and caches) the name-to-slug map the byline links with.
     this.authorService.names().subscribe();
+
+    this.service.getCategories().subscribe({
+      next: res => this.menuGroups = this.service.categoryMenuGroups(this.service.buildCategoryTree(res)),
+      error: () => this.menuGroups = []
+    });
 
     // A link to another guide (Related Equipment) keeps this component and
     // only changes the route's slug, so ngOnInit would not run again. The

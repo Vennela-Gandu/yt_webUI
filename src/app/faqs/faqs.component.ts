@@ -3,6 +3,7 @@ import { PostService } from '../post.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { toSlug } from '../utils/slug.util';
 import { SeoService } from '../services/seo.service';
+import { CategoryMenuGroup } from '../components/category-menu/category-menu.component';
 interface FAQ {
   question: string;
   answer: string;
@@ -45,6 +46,9 @@ export class FaqsComponent implements OnInit {
   searchQuery: string = '';
   posts: any[] = [];
   categories: any[] = [];
+
+  /** The categories as the mobile menu shows them. */
+  menuGroups: CategoryMenuGroup[] = [];
   selectedCategoryId: number | null = null;
   selectedCategory: string = '';
   isAdmin: boolean = false;
@@ -144,6 +148,9 @@ export class FaqsComponent implements OnInit {
           ...c,
           slug: toSlug(c.name)
         }));
+        this.menuGroups = [{
+          items: this.categories.map(c => ({ name: c.name, link: ['/learninghub/faqs', c.slug] }))
+        }];
         this.route.params.subscribe(params => {
           const slug = params['slug'];
 

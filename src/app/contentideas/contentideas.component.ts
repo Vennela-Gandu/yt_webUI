@@ -2,7 +2,7 @@ import { Component } from '@angular/core';
 import { Router } from '@angular/router';
 import { GROWTH_DISCLAIMER, TOOLS } from '../content-tool/content-ideas.data';
 
-/** /contentideas: the four Content Ideas tools; each opens as a child route. */
+/** /content-ideas: the four Content Ideas tools; each opens as a child route. */
 @Component({
   selector: 'app-contentideas',
   templateUrl: './contentideas.component.html',
@@ -17,6 +17,6 @@ export class ContentideasComponent {
 
   /** A tool's page is open; the hub content gives way to it. */
   get isChildRouteActive(): boolean {
-    return this.router.url.split(/[?#]/)[0].replace(/\/$/, '') !== '/contentideas';
+    return this.router.url.split(/[?#]/)[0].replace(/\/$/, '') !== '/content-ideas';
   }
 }

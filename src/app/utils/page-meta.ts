@@ -472,35 +472,35 @@ export const PAGE_META: { [path: string]: PageMeta } = {
       'accounts and LinkedIn pages to benchmark your content and spot growth opportunities.'
   },
 
-  'contentideas': {
+  'content-ideas': {
     title: 'Content Ideas for YouTube & Instagram Creators | YT Creator',
     description:
       'Research-based content ideas for YouTube videos, Instagram posts, Shorts and ' +
       'Reels, based on what creators in your country and niche publish.'
   },
 
-  'contentideas/youtubecontentsuggestions': {
+  'content-ideas/youtube-content-suggestions': {
     title: 'YouTube Content Ideas for Your Niche | YT Creator',
     description:
       'Discover the YouTube content comparable channels in your country and niche ' +
       'are publishing, with source links and new ideas for your channel.'
   },
 
-  'contentideas/instagramcontentsuggestions': {
+  'content-ideas/instagram-content-suggestions': {
     title: 'Instagram Content Ideas: Reels, Carousels & Posts | YT Creator',
     description:
       'Researched Instagram Reel, long-form video, carousel and post ideas for your niche, country ' +
       'and language, each with a hook, structure and the sources behind it.'
   },
 
-  'contentideas/shortvideossuggestions': {
+  'content-ideas/shorts-reels-strategy': {
     title: 'YouTube Shorts & Instagram Reels Ideas | YT Creator',
     description:
       'Short-form video ideas based on Shorts and Reels in your niche and language: ' +
       'hooks, structure and editing approach, mostly under a minute.'
   },
 
-  'contentideas/nichecontentideas': {
+  'content-ideas/niche-content-ideas': {
     title: 'Content Ideas for Niche Creators | YT Creator',
     description:
       'Researched content ideas for your niche in any format or length, from tutorials ' +

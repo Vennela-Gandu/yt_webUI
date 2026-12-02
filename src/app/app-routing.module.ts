@@ -83,18 +83,25 @@ const routes: Routes = [
     ]
   },
   {
-    path: 'contentideas',
+    path: 'content-ideas',
     component: ContentideasComponent,
     // One page serves all four tools; data.tool says which.
     children: [
-      { path: 'youtubecontentsuggestions', component: ContentToolComponent, data: { tool: 'youtube' } },
-      { path: 'instagramcontentsuggestions', component: ContentToolComponent, data: { tool: 'instagram' } },
-      // The Strategy Sessions tool was removed; old links go to the Content Ideas page.
-      { path: 'youtubestrategysuggestions', redirectTo: '', pathMatch: 'full' },
-      { path: 'shortvideossuggestions', component: ContentToolComponent, data: { tool: 'shorts' } },
-      { path: 'nichecontentideas', component: ContentToolComponent, data: { tool: 'niche' } },
+      { path: 'youtube-content-suggestions', component: ContentToolComponent, data: { tool: 'youtube' } },
+      { path: 'instagram-content-suggestions', component: ContentToolComponent, data: { tool: 'instagram' } },
+      { path: 'shorts-reels-strategy', component: ContentToolComponent, data: { tool: 'shorts' } },
+      { path: 'niche-content-ideas', component: ContentToolComponent, data: { tool: 'niche' } },
     ]
   },
+
+  // Old Content Ideas addresses (before the hyphenated URLs) still work.
+  { path: 'contentideas', redirectTo: '/content-ideas', pathMatch: 'full' },
+  { path: 'contentideas/youtubecontentsuggestions', redirectTo: '/content-ideas/youtube-content-suggestions', pathMatch: 'full' },
+  { path: 'contentideas/instagramcontentsuggestions', redirectTo: '/content-ideas/instagram-content-suggestions', pathMatch: 'full' },
+  { path: 'contentideas/shortvideossuggestions', redirectTo: '/content-ideas/shorts-reels-strategy', pathMatch: 'full' },
+  { path: 'contentideas/nichecontentideas', redirectTo: '/content-ideas/niche-content-ideas', pathMatch: 'full' },
+  // The Strategy Sessions tool was removed; its old link goes to the Content Ideas page.
+  { path: 'contentideas/youtubestrategysuggestions', redirectTo: '/content-ideas', pathMatch: 'full' },
   {
     path: 'learninghub',
     component: LearninghubComponent,

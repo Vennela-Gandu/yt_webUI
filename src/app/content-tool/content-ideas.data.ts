@@ -68,7 +68,7 @@ export interface ToolConfig {
 
 export const TOOLS: ToolConfig[] = [
   {
-    key: 'youtube', path: 'youtubecontentsuggestions', name: 'YouTube Content Suggestions', icon: 'fa-brands fa-youtube',
+    key: 'youtube', path: 'youtube-content-suggestions', name: 'YouTube Content Suggestions', icon: 'fa-brands fa-youtube',
     short: 'Discover the YouTube content comparable channels in your niche are publishing now, and what is working for them.',
     intro: 'Find the YouTube content that comparable channels in your country and niche are actively publishing — topics, formats and playlists — with links to the examples we found and ideas for adapting them.',
     resultNote: '3–5 suggestions: existing content we found, and new content ideas inspired by it.',
@@ -76,7 +76,7 @@ export const TOOLS: ToolConfig[] = [
     competitorKind: 'youtube', targetAudience: false, formats: null, formatsLabel: ''
   },
   {
-    key: 'instagram', path: 'instagramcontentsuggestions', name: 'Instagram Content Suggestions', icon: 'fa-brands fa-instagram',
+    key: 'instagram', path: 'instagram-content-suggestions', name: 'Instagram Content Suggestions', icon: 'fa-brands fa-instagram',
     short: 'Find Instagram Reels, long-form video, carousel and post ideas that fit your niche, audience and language.',
     intro: 'Get Instagram content ideas — Reels, long-form videos, carousels, posts and recurring formats — based on public creator pages in your country, niche and language.',
     resultNote: '3–5 new content ideas, each with a hook, structure and the sources that informed it.',
@@ -84,7 +84,7 @@ export const TOOLS: ToolConfig[] = [
     competitorKind: 'instagram', targetAudience: false, formats: INSTAGRAM_FORMATS, formatsLabel: 'Content format preference'
   },
   {
-    key: 'shorts', path: 'shortvideossuggestions', name: 'Shorts/Reels Strategy', icon: 'fa-solid fa-mobile-screen-button',
+    key: 'shorts', path: 'shorts-reels-strategy', name: 'Shorts/Reels Strategy', icon: 'fa-solid fa-mobile-screen-button',
     short: 'Short-form video ideas based on YouTube Shorts and Instagram Reels in your niche, mostly under a minute.',
     intro: 'Discover short-form video ideas based on YouTube Shorts and Instagram Reels from your country, niche and language — mostly under a minute, never over three.',
     resultNote: '3–5 original Shorts/Reels ideas, shortest first, none longer than 3 minutes.',
@@ -92,7 +92,7 @@ export const TOOLS: ToolConfig[] = [
     competitorKind: 'either', targetAudience: true, formats: null, formatsLabel: ''
   },
   {
-    key: 'niche', path: 'nichecontentideas', name: 'Content Ideas for Niche Creators', icon: 'fa-solid fa-lightbulb',
+    key: 'niche', path: 'niche-content-ideas', name: 'Content Ideas for Niche Creators', icon: 'fa-solid fa-lightbulb',
     short: 'Researched content ideas for your niche in any format or length — from Shorts to documentaries.',
     intro: 'Researched content ideas for your niche in any format or length — tutorials, explainers, interviews, live sessions, series, documentaries and more.',
     resultNote: '3–5 ideas with format, audience, unique angle and research sources.',

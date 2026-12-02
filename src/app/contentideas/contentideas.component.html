@@ -17,7 +17,7 @@
   </section>
 
   <section class="ci-tools" aria-label="Content Ideas tools">
-    <a class="ci-tool" *ngFor="let t of tools" [routerLink]="['/contentideas', t.path]">
+    <a class="ci-tool" *ngFor="let t of tools" [routerLink]="['/content-ideas', t.path]">
       <span class="ci-tool-icon" aria-hidden="true"><i [class]="t.icon"></i></span>
       <h2>{{ t.name }}</h2>
       <p>{{ t.short }}</p>

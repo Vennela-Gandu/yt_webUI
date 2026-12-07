@@ -1,7 +1,8 @@
-import { Injectable } from '@angular/core';
+import { Injectable, inject } from '@angular/core';
 import { HttpEvent, HttpHandler, HttpInterceptor, HttpRequest } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { tap } from 'rxjs/operators';
+import { RENDER_STATS } from './render-stats';
 
 /**
  * Every API request made during a server render. Registered in
@@ -21,13 +22,20 @@ import { tap } from 'rxjs/operators';
 @Injectable()
 export class ServerRequestInterceptor implements HttpInterceptor {
 
+  // Counts failures for server.ts, which then keeps this render out of its
+  // page cache. Absent when the app is rendered some other way.
+  private readonly stats = inject(RENDER_STATS, { optional: true });
+
   intercept(req: HttpRequest<any>, next: HttpHandler): Observable<HttpEvent<any>> {
     const identified = req.clone({ setHeaders: { 'User-Agent': 'ytcreator-ssr/1.0' } });
 
     return next.handle(identified).pipe(
       tap({
-        error: err => console.error(
-          `SSR API ${err?.status ?? '?'} for ${req.urlWithParams} :: ${err?.message ?? err}`)
+        error: err => {
+          if (this.stats) this.stats.failedRequests++;
+          console.error(
+            `SSR API ${err?.status ?? '?'} for ${req.urlWithParams} :: ${err?.message ?? err}`);
+        }
       })
     );
   }

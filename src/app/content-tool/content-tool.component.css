@@ -14,7 +14,10 @@
   margin-bottom: 18px;
 }
 
+  /* Taller hit area for touch: as plain text each link was 22px high. */
   .ci-breadcrumb a {
+    display: inline-block;
+    padding: 4px 0;
     color: #4f46e5;
     text-decoration: none;
   }
@@ -222,7 +225,14 @@
   cursor: pointer;
 }
 
+  /* Fixed box: the site-wide input rule (width, padding) otherwise stretched
+     these checkboxes to a squashed 72x13 on phones. */
   .ci-chip input {
+    flex: none;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+    padding: 0;
     accent-color: #4f46e5;
   }
 
@@ -841,6 +851,7 @@
 
   .ci-or span {
     padding: 4px 12px;
+    color: #475569;
     background: #f1f5f9;
     border: 1px solid #cbd5e1;
     border-radius: 999px;

@@ -2,6 +2,7 @@ import { CommonEngine } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'path';
 import AppServerModule from './main.server';
+import { RENDER_STATS, RenderStats } from './app/services/render-stats';
 
 const app = express();
 
@@ -82,20 +83,63 @@ app.use(express.static(distBrowser, {
 // });
 
 
+// Rendered pages are kept for a few minutes. Rendering waits on the API (about
+// a second per page on the live host), and the HTML depends only on the URL:
+// nothing here reads cookies or the request, and sign-in happens in the browser.
+// So every visitor after the first gets the page without that wait, and a new
+// post or guide shows up within RENDER_TTL_MS. Admin and sign-in pages are
+// never cached, and nor is a render in which any API request failed: pages
+// turn those into empty lists, which must not be served to everyone.
+const RENDER_TTL_MS = 5 * 60 * 1000;
+const RENDER_CACHE_MAX = 500;
+const NO_CACHE = /^\/(admin|login|register)(\/|\?|$)/;
+const rendered = new Map<string, { html: string; at: number }>();
+const rendering = new Map<string, Promise<{ html: string; ok: boolean }>>();
+
+async function renderPage(url: string): Promise<{ html: string; ok: boolean }> {
+  const stats: RenderStats = { failedRequests: 0 };
+  const html = await engine.render({
+    bootstrap: AppServerModule,
+    url,
+    documentFilePath: join(distServer, 'index.server.html'),
+    // Where the stylesheets the document links actually live. Without it the
+    // engine resolves them against the server folder, fails to find them, and
+    // silently skips inlining the critical CSS.
+    publicPath: distBrowser,
+    providers: [{ provide: RENDER_STATS, useValue: stats }],
+  });
+  return { html, ok: stats.failedRequests === 0 };
+}
+
+async function renderCached(url: string): Promise<string> {
+  if (NO_CACHE.test(url)) return (await renderPage(url)).html;
+
+  const hit = rendered.get(url);
+  if (hit && Date.now() - hit.at < RENDER_TTL_MS) return hit.html;
+
+  // Visitors arriving while a page renders share that one render.
+  let pending = rendering.get(url);
+  if (!pending) {
+    pending = renderPage(url).finally(() => rendering.delete(url));
+    rendering.set(url, pending);
+  }
+  const { html, ok } = await pending;
+
+  if (ok) {
+    // Oldest first: Map keeps insertion order, and a refresh re-inserts.
+    rendered.delete(url);
+    rendered.set(url, { html, at: Date.now() });
+    if (rendered.size > RENDER_CACHE_MAX) {
+      rendered.delete(rendered.keys().next().value!);
+    }
+  }
+  return html;
+}
+
 // SSR
 app.get('*', async (req, res) => {
   try {
-    const html = await engine.render({
-      bootstrap: AppServerModule,
-      url: req.url,
-      documentFilePath: join(distServer, 'index.server.html'),
-      // Where the stylesheets the document links actually live. Without it the
-      // engine resolves them against the server folder, fails to find them, and
-      // silently skips inlining the critical CSS.
-      publicPath: distBrowser,
-    });
-
-    res.send(html);
+    res.send(await renderCached(req.url));
 
   } catch (err) {
     console.error('SSR ERROR:', err);

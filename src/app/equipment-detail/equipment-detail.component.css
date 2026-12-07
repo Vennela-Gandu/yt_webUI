@@ -18,7 +18,10 @@
   color: #555;
 }
 
+  /* Taller hit area for touch: as plain text each link was 16px high. */
   .breadcrumb a {
+    display: inline-block;
+    padding: 6px 0;
     color: #2563eb;
     text-decoration: none;
   }

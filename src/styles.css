@@ -1009,6 +1009,15 @@ input {
   margin: 15px 0;
 }
 
+/* The text-box sizing above must not stretch checkboxes and radios (it
+   squashed them on phones). :where() keeps this at the same weight as the
+   plain "input" rule, so any component's own checkbox styling still wins. */
+input:where([type="checkbox"], [type="radio"]) {
+  width: auto;
+  padding: 0;
+  margin: 0;
+}
+
 button {
   padding: 12px 20px;
   cursor: pointer;
@@ -1363,8 +1372,10 @@ button {
   text-align: center;
 }
 
+/* Solid, not see-through: over the white page a 60% slate showed as mid-grey,
+   and the white heading and light text on it failed contrast (4.0:1, 2.5:1). */
 .feature-card {
-  background: rgba(30, 41, 59, 0.6);
+  background: #1e293b;
   backdrop-filter: blur(10px);
   border: 1px solid rgba(59, 130, 246, 0.2);
   border-radius: 16px;
@@ -1465,6 +1476,12 @@ button {
   .tool-content h2 {
     font-size: 28px;
     margin-bottom: 15px;
+  }
+
+  /* The site's link blue (#3B82F6) is 3.7:1 on white, under the 4.5:1 body
+     text needs; the deeper brand blue is 5.2:1. */
+  .tool-content a {
+    color: var(--color-primary-deep);
   }
 
   .tool-content h3 {
@@ -1611,6 +1628,11 @@ button {
 .fa-thumbs-up:before { content: "\f164"; }
 .fa-user-pen:before { content: "\f4ff"; }
 .fa-users-gear:before { content: "\f509"; }
+
+/* Icons added for the multi-platform caption generator. */
+.fa-copy:before { content: "\f0c5"; }
+.fa-hashtag:before { content: "\f292"; }
+.fa-tiktok:before { content: "\e07b"; }
 
 /* ===============================
    Skip link

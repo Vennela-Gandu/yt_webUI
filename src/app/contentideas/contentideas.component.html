@@ -1,84 +1,54 @@
-<div class="container" *ngIf="!isChildRouteActive">
-  <!-- Hero Section -->
-  <section class="hero">
-    <h1> Best Content Ideas for YouTube & Instagram</h1>
-    <p class="subtitle">
-      <strong>Content Ideas tool on YTcreator.in</strong> helps creators,
-      influencers, and brands discover high-performing content topics to grow
-      their channels and social media accounts organically.
+<div class="ci-hub" *ngIf="!isChildRouteActive">
+
+  <section class="ci-hero">
+    <h1>Content Ideas for YouTube &amp; Instagram Creators</h1>
+    <p class="ci-hero-sub">
+      Research-based suggestions for your next YouTube videos, Instagram posts, Reels and Shorts. We look at what comparable
+      creators in your country, niche and language are publishing, and turn it into original ideas — with links to
+      the sources we found.
     </p>
-    <!-- Feature Buttons Grid -->
-    <div class="button-grid">
-      <a class="feature-btn" routerLink="/contentideas/youtubecontentsuggestions">
-        YouTube Ideas
-      </a>
-      <a class="feature-btn" routerLink="/contentideas/instagramcontentsuggestions">
-        Instagram Ideas
-      </a>
-      <a class="feature-btn" routerLink="/contentideas/youtubestrategysuggestions">
-        Strategy Session
-      </a>
-      <a class="feature-btn" routerLink="/contentideas/shortvideossuggestions">
-        Short Ideas
-      </a>
-    </div>
+    <ol class="ci-journey" aria-label="How it works">
+      <li>Select a tool</li>
+      <li>Paste your channel link or enter your details</li>
+      <li>We research public content</li>
+      <li>Get recommendations</li>
+      <li>Review results &amp; sources</li>
+    </ol>
   </section>
-  <section class="content-ideas-tools">
-    <h2 class="section-title">Best Content Ideas for YouTube & Instagram</h2>
 
+  <section class="ci-tools" aria-label="Content Ideas tools">
+    <a class="ci-tool" *ngFor="let t of tools" [routerLink]="['/content-ideas', t.path]">
+      <span class="ci-tool-icon" aria-hidden="true"><i [class]="t.icon"></i></span>
+      <h2>{{ t.name }}</h2>
+      <p>{{ t.short }}</p>
+      <span class="ci-tool-cta">Get Suggestions →</span>
+    </a>
+  </section>
+
+  <p class="ci-hub-disclaimer" role="note">
+    <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+    {{ disclaimer }}
+  </p>
+
+  <section class="ci-about">
+    <h2>How YTCreator.in researches your content ideas</h2>
     <p>
-      The <strong>Content Ideas tool on YTcreator.in</strong> helps creators,
-      influencers, and brands discover high-performing content topics to grow
-      their channels and social media accounts organically. By analyzing
-      trending topics and content categories, this tool provides actionable
-      ideas that match current audience interests.
+      Each tool searches publicly accessible YouTube and Instagram content and related web pages for your country,
+      niche and language, preferring content published in the last 90 days. Suggestions are labelled
+      <strong>Existing Example</strong> when they point to content we found, or <strong>New Content Idea</strong>
+      when they are original ideas informed by the research. Every link shown is one the research actually returned;
+      links that could not be verified are removed rather than guessed.
     </p>
-
     <p>
-      Whether you create long-form videos, short-form content, or social media
-      posts, YTcreator.in helps you plan smarter content that improves reach,
-      engagement, and consistency across platforms.
+      Private profiles, login-only pages and restricted content are never accessed, so some pages may not be
+      readable. When that happens, the results say so instead of claiming a page was reviewed.
     </p>
-
-    <h2>YouTube Content Ideas</h2>
+    <h2>Safe, platform-friendly suggestions</h2>
     <p>
-      Our <strong>YouTube Ideas</strong> feature provides trending and
-      category-based content ideas tailored to your niche. These ideas help you
-      create videos that align with current trends, improve search visibility,
-      and increase audience engagement on YouTube.
+      Suggestions never promote betting or gambling, adult content, illegal products or activities, scams, or
+      anything that breaks the laws of your selected country or platform rules. Titles, hooks and text are kept clean
+      and audience-appropriate.
     </p>
-
-    <h2>Instagram Content Ideas</h2>
-    <p>
-      The <strong>Instagram Ideas</strong> tool suggests popular and trending
-      content topics designed to improve organic growth on Instagram. These
-      ideas help you create posts and reels that attract more views, likes, and
-      followers.
-    </p>
-
-    <h2>Shorts & Reels Ideas</h2>
-    <p>
-      With <strong>Shorts and Reels Ideas</strong>, you can discover what type of
-      short-form videos are currently trending across platforms. This feature
-      helps you generate engaging short video topics that increase reach and
-      boost chances of going viral.
-    </p>
-
-    <h2>Content Strategy Sessions</h2>
-    <p>
-      The <strong>Strategy Sessions</strong> feature provides guidance on planning
-      special content sessions, educational videos, and value-driven “gyan”
-      content based on timing, audience behavior, and content category. This
-      helps you create a strong long-term content strategy for consistent growth.
-    </p>
-
-    <ul>
-      <p>✔ Trending and category-based content ideas</p>
-      <p>✔ Platform-specific suggestions for better growth</p>
-      <p>✔ Short-form and long-form content planning</p>
-      <p>✔ Strategy-driven content sessions</p>
-      <p>✔ Ideal for creators, influencers, and brands</p>
-    </ul>
   </section>
 </div>
 

@@ -1,0 +1,320 @@
+<div class="ci-page" *ngIf="tool">
+
+  <nav class="ci-breadcrumb" aria-label="Breadcrumb">
+    <a routerLink="/">Home</a>
+    <span>›</span>
+    <a routerLink="/content-ideas">Content Ideas</a>
+    <span>›</span>
+    <span>{{ tool.name }}</span>
+  </nav>
+
+  <header class="ci-head">
+    <span class="ci-head-icon" aria-hidden="true"><i [class]="tool.icon"></i></span>
+    <div>
+      <h1>{{ tool.name }}</h1>
+      <p>{{ tool.intro }}</p>
+    </div>
+  </header>
+
+  <!-- ================= FORM ================= -->
+  <form id="ci-form" class="ci-form" (ngSubmit)="submit()" novalidate>
+
+    <!-- Two ways in: the creator's own channel/page link (we read it), or
+         their details. Either one is enough; with both, we use both. -->
+    <p class="ci-choose">
+      Use <strong>either</strong> option — your {{ ownPageName }} link <strong>or</strong> your details. You can also fill in both.
+    </p>
+
+    <section class="ci-own" [class.filled]="hasOwnPage" aria-labelledby="ci-own-title">
+      <h2 id="ci-own-title"><span class="ci-opt">Option 1</span> Your {{ ownPageName }} URL</h2>
+      <p class="ci-own-note" *ngIf="!hasOwnPage && !detailsComplete">
+        Paste your link and we'll read your {{ bothPlatforms ? 'channel or page' : (tool.channelUrl ? 'channel' : 'page') }} and work out the rest.
+        <ng-container *ngIf="bothPlatforms">Add one or both — if you add both, we read both.</ng-container>
+      </p>
+      <p class="ci-own-note" *ngIf="!hasOwnPage && detailsComplete">
+        Not needed — your details are complete. Add a link if you also want us to read your {{ bothPlatforms ? 'channel or page' : (tool.channelUrl ? 'channel' : 'page') }}.
+      </p>
+      <p class="ci-own-note ci-own-ok" *ngIf="hasOwnPage">
+        <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+        {{ readingNote }}
+      </p>
+
+      <div class="ci-grid">
+        <div class="ci-field" *ngIf="tool.channelUrl" [class.has-error]="errors['channelUrl']">
+          <label for="ci-channel">Your YouTube channel URL</label>
+          <input id="ci-channel" name="channelUrl" type="url" maxlength="300" placeholder="https://www.youtube.com/@yourchannel"
+                 [(ngModel)]="form.channelUrl" (input)="onOwnUrlInput('channelUrl')" [attr.aria-invalid]="!!errors['channelUrl']" />
+          <small class="ci-error" *ngIf="errors['channelUrl']">{{ errors['channelUrl'] }}</small>
+        </div>
+
+        <div class="ci-field" *ngIf="tool.instagramUrl" [class.has-error]="errors['instagramUrl']">
+          <label for="ci-instagram">Your Instagram page URL</label>
+          <input id="ci-instagram" name="instagramUrl" type="url" maxlength="300" placeholder="https://www.instagram.com/yourpage"
+                 [(ngModel)]="form.instagramUrl" (input)="onOwnUrlInput('instagramUrl')" [attr.aria-invalid]="!!errors['instagramUrl']" />
+          <small class="ci-error" *ngIf="errors['instagramUrl']">{{ errors['instagramUrl'] }}</small>
+        </div>
+      </div>
+    </section>
+
+    <div class="ci-or" aria-hidden="true"><span>OR</span></div>
+
+    <section class="ci-details" [class.filled]="detailsComplete" aria-labelledby="ci-details-title">
+    <div class="ci-details-head">
+      <h2 id="ci-details-title"><span class="ci-opt">Option 2</span> Your details</h2>
+      <p class="ci-legend" *ngIf="detailsRequired"><span class="req">*</span> All required when no link is given</p>
+      <p class="ci-legend" *ngIf="hasOwnPage">Optional — anything you add is used together with what we read from your {{ ownPageShort }}.</p>
+    </div>
+
+    <div class="ci-grid">
+
+      <!-- Country: type to search, pick from the list -->
+      <div class="ci-field" [class.has-error]="errors['country']">
+        <label for="ci-country">Country <span class="req" *ngIf="detailsRequired">*</span></label>
+        <input id="ci-country" name="country" list="ci-country-list" autocomplete="off"
+               [placeholder]="hasOwnPage ? 'Optional — detected if left blank' : 'Start typing, e.g. India'"
+               [(ngModel)]="form.countryName" (input)="errors['country'] = ''"
+               [attr.aria-invalid]="!!errors['country']" aria-describedby="ci-country-err" />
+        <datalist id="ci-country-list">
+          <option *ngFor="let c of countries" [value]="c.name"></option>
+        </datalist>
+        <small id="ci-country-err" class="ci-error" *ngIf="errors['country']">{{ errors['country'] }}</small>
+      </div>
+
+      <div class="ci-field" *ngIf="tool.category" [class.has-error]="errors['category']">
+        <label for="ci-category">YouTube channel category <span class="req" *ngIf="detailsRequired">*</span></label>
+        <select id="ci-category" name="category" [(ngModel)]="form.category" (change)="errors['category'] = ''"
+                [attr.aria-invalid]="!!errors['category']">
+          <option value="">{{ hasOwnPage ? 'Detect from my channel' : 'Choose a category' }}</option>
+          <option *ngFor="let c of categories" [value]="c">{{ c }}</option>
+        </select>
+        <small class="ci-error" *ngIf="errors['category']">{{ errors['category'] }}</small>
+      </div>
+
+      <div class="ci-field" [class.has-error]="errors['niche']">
+        <label for="ci-niche">{{ tool.nicheLabel }} <span class="req" *ngIf="detailsRequired">*</span></label>
+        <input id="ci-niche" name="niche" maxlength="120"
+               [placeholder]="hasOwnPage ? 'Optional — detected if left blank' : 'e.g. JEE preparation, smartphone reviews, home workouts'"
+               [(ngModel)]="form.niche" (input)="errors['niche'] = ''" [attr.aria-invalid]="!!errors['niche']" />
+        <small class="ci-error" *ngIf="errors['niche']">{{ errors['niche'] }}</small>
+      </div>
+
+      <div class="ci-field" [class.has-error]="errors['language']">
+        <label for="ci-language">Preferred language <span class="req" *ngIf="detailsRequired">*</span></label>
+        <input id="ci-language" name="language" list="ci-language-list" maxlength="40" autocomplete="off"
+               [placeholder]="hasOwnPage ? 'Optional — detected if left blank' : 'e.g. English, Hindi'"
+               [(ngModel)]="form.language" (input)="errors['language'] = ''" [attr.aria-invalid]="!!errors['language']" />
+        <datalist id="ci-language-list">
+          <option *ngFor="let l of languages" [value]="l"></option>
+        </datalist>
+        <small class="ci-error" *ngIf="errors['language']">{{ errors['language'] }}</small>
+      </div>
+
+      <div class="ci-field" *ngIf="tool.targetAudience" [class.has-error]="errors['targetAudience']">
+        <label for="ci-audience">Target audience <span class="req" *ngIf="detailsRequired">*</span></label>
+        <input id="ci-audience" name="targetAudience" maxlength="150"
+               [placeholder]="hasOwnPage ? 'Optional — detected if left blank' : 'e.g. beginners, Class 12 students, working professionals'"
+               [(ngModel)]="form.targetAudience" (input)="errors['targetAudience'] = ''" [attr.aria-invalid]="!!errors['targetAudience']" />
+        <small class="ci-error" *ngIf="errors['targetAudience']">{{ errors['targetAudience'] }}</small>
+      </div>
+    </div>
+
+    <fieldset class="ci-formats" *ngIf="tool.formats" [class.has-error]="errors['formats']">
+      <legend>
+        {{ tool.formatsLabel }}
+        <span class="req" *ngIf="detailsRequired">*</span>
+        <span class="ci-optional" *ngIf="hasOwnPage">(optional)</span>
+      </legend>
+      <label class="ci-chip" *ngFor="let f of tool.formats" [class.on]="hasFormat(f)">
+        <input type="checkbox" [checked]="hasFormat(f)" (change)="toggleFormat(f)" />
+        {{ f }}
+      </label>
+      <small class="ci-error" *ngIf="errors['formats']">{{ errors['formats'] }}</small>
+    </fieldset>
+
+    </section>
+
+    <!-- Competitors: up to five, added one at a time -->
+    <fieldset class="ci-competitors" [class.has-error]="errors['competitorUrls']">
+      <legend>
+        Competitor {{ tool.competitorKind === 'instagram' ? 'Instagram page' : tool.competitorKind === 'youtube' ? 'YouTube channel' : 'channel or page' }} URLs
+        <span class="ci-optional">(optional, up to {{ maxCompetitors }})</span>
+      </legend>
+      <div class="ci-competitor" *ngFor="let c of form.competitors; let i = index; trackBy: trackIndex">
+        <input type="url" maxlength="300" [name]="'competitor' + i" [placeholder]="competitorPlaceholder"
+               [attr.aria-label]="'Competitor URL ' + (i + 1)"
+               [(ngModel)]="form.competitors[i]" (input)="errors['competitorUrls'] = ''" />
+        <button type="button" class="ci-remove" (click)="removeCompetitor(i)" [attr.aria-label]="'Remove competitor URL ' + (i + 1)">×</button>
+      </div>
+      <button type="button" class="ci-add" *ngIf="form.competitors.length < maxCompetitors" (click)="addCompetitor()">
+        + Add competitor URL
+      </button>
+      <small class="ci-error" *ngIf="errors['competitorUrls']">{{ errors['competitorUrls'] }}</small>
+    </fieldset>
+
+    <div class="ci-field ci-full" [class.has-error]="errors['additionalContext']">
+      <label for="ci-context">Additional context <span class="ci-optional">(optional)</span></label>
+      <textarea id="ci-context" name="additionalContext" rows="3" maxlength="600"
+                placeholder="Your audience, goals, topics you prefer or want to avoid…"
+                [(ngModel)]="form.additionalContext" (input)="errors['additionalContext'] = ''"></textarea>
+      <small class="ci-hint">{{ form.additionalContext.length }}/600</small>
+      <small class="ci-error" *ngIf="errors['additionalContext']">{{ errors['additionalContext'] }}</small>
+    </div>
+
+    <p class="ci-form-error" role="alert" *ngIf="formError">{{ formError }}</p>
+
+    <div class="ci-actions">
+      <button type="submit" class="ci-primary" [disabled]="loading">
+        <span *ngIf="!loading">Get Suggestions</span>
+        <span *ngIf="loading">Researching…</span>
+      </button>
+      <button type="button" class="ci-secondary" (click)="newSearch()" [disabled]="loading">Reset form</button>
+    </div>
+    <p class="ci-hint ci-note">{{ tool.resultNote }}</p>
+  </form>
+
+  <!-- ================= LOADING ================= -->
+  <section class="ci-loading" *ngIf="loading" aria-live="polite">
+    <div class="ci-spinner" aria-hidden="true"></div>
+    <div>
+      <p class="ci-loading-title">Researching public content… <span>{{ elapsed }}s</span></p>
+      <ol class="ci-steps">
+        <li *ngFor="let s of progressSteps; let i = index"
+            [class.done]="i < progressStep" [class.current]="i === progressStep">{{ s }}</li>
+      </ol>
+      <p class="ci-hint">Research usually takes 20–60 seconds.</p>
+    </div>
+  </section>
+
+  <!-- ================= RESULTS ================= -->
+  <section id="ci-results" class="ci-results" *ngIf="result && !loading">
+
+    <div class="ci-results-head">
+      <div>
+        <h2>Your suggestions</h2>
+        <p class="ci-meta">
+          <ng-container *ngIf="result.countryName">{{ result.countryName }} · </ng-container>
+          <ng-container *ngIf="result.language">{{ result.language }} · </ng-container>
+          Researched {{ result.researchDate }}
+          · {{ result.sourcesConsulted }} web page{{ result.sourcesConsulted === 1 ? '' : 's' }} found
+        </p>
+      </div>
+      <div class="ci-results-actions">
+        <button type="button" class="ci-secondary" (click)="copyResults()" [disabled]="!result.suggestions.length">
+          {{ copied ? 'Copied!' : 'Copy results' }}
+        </button>
+        <button type="button" class="ci-secondary" (click)="modifyInputs()">Modify inputs</button>
+        <button type="button" class="ci-secondary" (click)="newSearch()">New search</button>
+      </div>
+    </div>
+
+    <!-- What we read from the creator's own channel/page, and what we took from it. -->
+    <div class="ci-channel-read" *ngIf="result.channelsRead?.length">
+      <h3>What we read from your {{ result.channelsRead!.length > 1 ? 'channel and page' : (result.channelsRead![0].platform === 'youtube' ? 'channel' : 'page') }}</h3>
+      <div class="ci-channel" *ngFor="let c of result.channelsRead">
+        <p class="ci-channel-name">
+          <i [class]="c.platform === 'youtube' ? 'fa-brands fa-youtube' : 'fa-brands fa-instagram'" aria-hidden="true"></i>
+          <a [href]="c.url" target="_blank" rel="noopener noreferrer">{{ c.name || c.url }}</a>
+          <span class="ci-channel-aud" *ngIf="c.audience">{{ c.audience }}</span>
+        </p>
+        <p class="ci-channel-desc" *ngIf="c.description">{{ c.description }}</p>
+        <div *ngIf="c.recent.length">
+          <p class="ci-channel-sub">Latest uploads we looked at</p>
+          <ul class="ci-channel-recent">
+            <li *ngFor="let v of c.recent">
+              <a [href]="v.url" target="_blank" rel="noopener noreferrer">{{ v.title }}</a>
+              <span *ngIf="v.published"> · {{ v.published }}</span>
+            </li>
+          </ul>
+        </div>
+        <p class="ci-hint" *ngIf="c.platform === 'instagram'">Instagram shows only basic profile details publicly, so posts themselves could not be read.</p>
+      </div>
+      <p class="ci-detected" *ngIf="result.profile?.detected?.length">
+        <strong>Worked out from your {{ result.channelsRead!.length > 1 ? 'channel and page' : (result.channelsRead![0].platform === 'youtube' ? 'channel' : 'page') }}:</strong>
+        <ng-container *ngFor="let d of result.profile!.detected; let last = last">
+          {{ profileLabels[d] }}: {{ d === 'country' ? result.profile!.countryName : $any(result.profile)[d] }}<ng-container *ngIf="!last"> · </ng-container>
+        </ng-container>
+      </p>
+    </div>
+
+    <p class="ci-summary" *ngIf="result.summary">{{ result.summary }}</p>
+
+    <!-- The user's pages: their own is read directly; others only if the research reached them. -->
+    <div class="ci-reviewed" *ngIf="result.submittedUrls.length">
+      <h3>Pages you entered</h3>
+      <p class="ci-hint">“Read directly” means our server opened the page. “Found in research” means it turned up in the web research; platforms often block automated reading, so it may only have been seen in search results.</p>
+      <ul>
+        <li *ngFor="let u of result.submittedUrls" [class.ok]="u.status !== 'not-verified'">
+          <span class="ci-tag" [class.tag-ok]="u.status !== 'not-verified'">
+            {{ u.status === 'read' ? 'Read directly' : u.status === 'reviewed' ? 'Found in research' : 'Not found' }}
+          </span>
+          <span class="ci-url">{{ u.url }}</span>
+        </li>
+      </ul>
+    </div>
+
+    <div class="ci-cards" *ngIf="result.suggestions.length">
+      <article class="ci-card" *ngFor="let s of result.suggestions; let i = index">
+        <div class="ci-card-top">
+          <span class="ci-num">{{ i + 1 }}</span>
+          <span class="ci-tag" [class.tag-existing]="s.kind === 'existing'" [class.tag-new]="s.kind === 'new'">
+            {{ s.kind === 'existing' ? 'Existing Example' : 'New Content Idea' }}
+          </span>
+          <span class="ci-pill" *ngIf="s.format">{{ s.format }}</span>
+          <span class="ci-pill" *ngIf="durationLabel(s)"><i class="fa-solid fa-hourglass-end" aria-hidden="true"></i> {{ durationLabel(s) }}</span>
+        </div>
+
+        <h3 class="ci-card-title">{{ s.title }}</h3>
+        <p class="ci-channel" *ngIf="s.channelName">by {{ s.channelName }}</p>
+
+        <dl class="ci-details">
+          <ng-container *ngIf="s.hook"><dt>Hook</dt><dd>“{{ s.hook }}”</dd></ng-container>
+          <ng-container *ngIf="s.concept"><dt>Concept</dt><dd>{{ s.concept }}</dd></ng-container>
+          <ng-container *ngIf="s.audienceValue"><dt>Value for your audience</dt><dd>{{ s.audienceValue }}</dd></ng-container>
+          <ng-container *ngIf="s.whyItWorks"><dt>Why it may work</dt><dd>{{ s.whyItWorks }}</dd></ng-container>
+          <ng-container *ngIf="s.structure.length">
+            <dt>{{ result.tool === 'instagram' ? 'Structure / key points' : 'Structure' }}</dt>
+            <dd><ol class="ci-structure"><li *ngFor="let b of s.structure">{{ b }}</li></ol></dd>
+          </ng-container>
+          <ng-container *ngIf="s.visualApproach"><dt>Visual &amp; editing</dt><dd>{{ s.visualApproach }}</dd></ng-container>
+          <ng-container *ngIf="s.adaptation"><dt>Adapt it for your channel</dt><dd>{{ s.adaptation }}</dd></ng-container>
+          <ng-container *ngIf="s.uniqueAngle"><dt>Unique angle</dt><dd>{{ s.uniqueAngle }}</dd></ng-container>
+          <ng-container *ngIf="s.targetAudience"><dt>Target audience</dt><dd>{{ s.targetAudience }}</dd></ng-container>
+          <ng-container *ngIf="s.language">
+            <dt>Language</dt>
+            <dd>{{ s.language }} <span class="ci-muted" *ngIf="!s.languageVerified">(source language not verified)</span></dd>
+          </ng-container>
+          <ng-container *ngIf="s.evidence"><dt>Evidence (as shown by source)</dt><dd>{{ s.evidence }}</dd></ng-container>
+          <ng-container *ngIf="s.publishedDate"><dt>Latest activity</dt><dd>{{ s.publishedDate }}<span class="ci-older" *ngIf="isOlderThanAYear(s.publishedDate, result.researchDate)"> · older example, still relevant</span></dd></ng-container>
+        </dl>
+
+        <div class="ci-sources" *ngIf="s.sources.length">
+          <span class="ci-sources-label">Sources</span>
+          <a *ngFor="let src of s.sources" [href]="src.url" target="_blank" rel="noopener nofollow ugc">
+            <i class="fa-solid fa-link" aria-hidden="true"></i> {{ src.label }}
+          </a>
+        </div>
+        <p class="ci-muted ci-nosource" *ngIf="!s.sources.length">No verifiable source link — treat this as an idea, not an observed example.</p>
+      </article>
+    </div>
+
+    <div class="ci-insights" *ngIf="result.insights.length">
+      <h3><span class="ci-tag tag-insight">Research Insight</span></h3>
+      <ul><li *ngFor="let x of result.insights">{{ x }}</li></ul>
+    </div>
+
+    <div class="ci-limits" *ngIf="result.limitations.length">
+      <h3>Research notes &amp; limitations</h3>
+      <ul><li *ngFor="let x of result.limitations">{{ x }}</li></ul>
+    </div>
+
+    <p class="ci-empty" *ngIf="!result.suggestions.length">
+      We couldn't find enough verifiable research to make suggestions for these details. Try a broader niche, another language, or run it again later.
+    </p>
+
+    <p class="ci-disclaimer" role="note">
+      <i class="fa-solid fa-triangle-exclamation" aria-hidden="true"></i>
+      {{ disclaimer }}
+    </p>
+  </section>
+
+</div>

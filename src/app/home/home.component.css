@@ -114,17 +114,17 @@
 
 .view-faq-btn {
   display: inline-block;
-  background: #6b7a90;*/ /* matches ytcreator.in soft blue-grey */
+  background: #6b7a90; /* matches ytcreator.in soft blue-grey */
   /*color: #ffffff;
   padding: 14px 38px;
   font-size: 17px;
   font-weight: 600;
   border-radius: 14px;
   text-decoration: none;
-  transition: all 0.3s ease;
+  transition: all 0.3s ease;*/
 }
 
-  .view-faq-btn:hover {
+  /*.view-faq-btn:hover {
     background: var(--color-brand-blue);
     transform: translateY(-2px);
   }*/

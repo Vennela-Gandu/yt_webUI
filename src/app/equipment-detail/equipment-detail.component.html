@@ -128,6 +128,25 @@
       </button>
     </div>
 
+    <!-- Where to go next, like the blog's Read Next / Latest Article: one closely related
+         guide (same kind of product or same brand), one that is simply the newest. Real links,
+         so they are crawlable and open in a new tab. -->
+    <div class="next-reads" *ngIf="tryThis || latestEquipment">
+
+      <a class="next-read" *ngIf="tryThis"
+         [routerLink]="['/equipment-detail', tryThis.slug]">
+        <span class="next-read-label">Try This</span>
+        <span class="next-read-title">{{ tryThis.title }}</span>
+      </a>
+
+      <a class="next-read" *ngIf="latestEquipment"
+         [routerLink]="['/equipment-detail', latestEquipment.slug]">
+        <span class="next-read-label">Latest Equipment</span>
+        <span class="next-read-title">{{ latestEquipment.title }}</span>
+      </a>
+
+    </div>
+
     <div class="related-posts" *ngIf="relatedEquipment.length">
       <h3>Related Equipment</h3>
 

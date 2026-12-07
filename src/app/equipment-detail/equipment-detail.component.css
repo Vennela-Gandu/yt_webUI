@@ -288,9 +288,58 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* CHECK OUT / LATEST — the blog post page's "next reads" cards. */
+.next-reads {
+  display: flex;
+  gap: 14px;
+  margin: 0 0 30px;
+}
+
+.next-read {
+  /* Equal halves, so one long title cannot squeeze the other card. */
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 16px 18px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-left: 4px solid #c7d2fe;
+  border-radius: 10px;
+  text-decoration: none;
+  transition: all 0.25s;
+}
+
+  .next-read:hover {
+    border-left-color: #4f46e5;
+    transform: translateY(-2px);
+  }
+
+.next-read-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #4f46e5;
+}
+
+.next-read-title {
+  font-size: 15.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: #1e293b;
+  overflow-wrap: break-word;
+}
+
 @media (max-width: 640px) {
   .post-reactions {
     flex-wrap: wrap;
+  }
+
+  .next-reads {
+    /* Two half-width cards would leave titles two words per line. */
+    flex-direction: column;
   }
 }
 

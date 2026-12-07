@@ -9,6 +9,7 @@ import { withPostDates } from '../utils/date.util';
 import { equipmentListSchema, pageUrlFor } from '../utils/schema';
 import { blogPageFrom, searchTermFrom } from '../utils/blog-page.util';
 import { keywordsText, pageMetaFor } from '../utils/page-meta';
+import { CategoryMenuGroup } from '../components/category-menu/category-menu.component';
 
 @Component({
   selector: 'app-equipment',
@@ -59,6 +60,9 @@ export class EquipmentComponent implements OnInit {
 
   /* ---------------- DATA (loaded from API) ---------------- */
   categories: any[] = [];   // [{ id, name, subs:[{id,name}] }]
+
+  /** The categories as the mobile menu shows them. */
+  menuGroups: CategoryMenuGroup[] = [];
   equipments: any[] = [];   // [{ equipmentID, title, shortDescription, slug, categoryIDs, ... }]
 
   /** Edit buttons appear when this page is opened from /admin. */
@@ -93,6 +97,7 @@ export class EquipmentComponent implements OnInit {
 
     this.service.getCategories().subscribe(res => {
       this.categories = this.service.buildCategoryTree(res);
+      this.menuGroups = this.service.categoryMenuGroups(this.categories);
       this.applyCategoryFromUrl();
     });
 

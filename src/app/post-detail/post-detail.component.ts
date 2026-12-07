@@ -11,6 +11,7 @@ import { SeoService } from '../services/seo.service';
 import { AuthorService } from '../services/author.service';
 import { ReactionsService, ReactionType } from '../services/reactions.service';
 import { postCategoriesOf } from '../utils/post-categories.util';
+import { CategoryMenuGroup } from '../components/category-menu/category-menu.component';
 
 @Component({
   selector: 'app-post-detail',
@@ -34,6 +35,9 @@ export class PostDetailComponent implements OnInit {
   notFound = false;
   loadFailed = false;
   categories: any[] = [];
+
+  /** The categories as the mobile menu shows them. */
+  menuGroups: CategoryMenuGroup[] = [];
   searchQuery: string = '';
   content!: SafeHtml;
   copied: boolean | undefined;
@@ -335,6 +339,9 @@ export class PostDetailComponent implements OnInit {
           ...c,
           slug: toSlug(c.name)
         }));
+        this.menuGroups = [{
+          items: this.categories.map(c => ({ name: c.name, link: ['/blog', c.slug] }))
+        }];
       });
   }
   onSearch() {

@@ -4,6 +4,7 @@ import { Observable, of } from 'rxjs';
 import { map, shareReplay, switchMap } from 'rxjs/operators';
 import { environment } from '../../environments/environment';
 import { toSlug } from '../utils/slug.util';
+import { CategoryMenuGroup } from '../components/category-menu/category-menu.component';
 
 @Injectable({ providedIn: 'root' })
 export class EquipmentService {
@@ -85,6 +86,15 @@ export class EquipmentService {
 
   delete(id: number) {
     return this.http.delete(`${this.api}/${id}`);
+  }
+
+  /** The category tree as the mobile categories menu shows it: main categories as headings. */
+  categoryMenuGroups(tree: any[]): CategoryMenuGroup[] {
+    return (tree || []).map(main => ({
+      heading: main.name,
+      headingLink: ['/equipment', toSlug(main.name)],
+      items: (main.subs || []).map((s: any) => ({ name: s.name, link: ['/equipment', toSlug(s.name)] }))
+    }));
   }
 
   // Flat category rows (CategoryID, Name, ParentCategoryID) -> [{ id, name, subs:[{id,name}] }]

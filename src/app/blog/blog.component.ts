@@ -7,6 +7,7 @@ import { PAGE_META } from '../utils/page-meta';
 import { withPostDates } from '../utils/date.util';
 import { AuthorService } from '../services/author.service';
 import { blogPageFrom, blogViewKey, searchTermFrom } from '../utils/blog-page.util';
+import { CategoryMenuGroup } from '../components/category-menu/category-menu.component';
 
 
 @Component({
@@ -55,6 +56,9 @@ export class BlogComponent {
   }
 
   categories: any[] = [];
+
+  /** The categories as the mobile menu shows them. */
+  menuGroups: CategoryMenuGroup[] = [];
   isAdmin = false;
   selectedCategoryId: number | null = null;
   selectedCategory: string = '';
@@ -89,6 +93,9 @@ export class BlogComponent {
             slug: toSlug(c.name)
           }))
         ];
+        this.menuGroups = [{
+          items: this.categories.map(c => ({ name: c.name, link: ['/blog', c.slug] }))
+        }];
         // A category change. Its page and search come from the URL too: page
         // 1 and no search unless the link carried them.
         this.route.params.subscribe(params => {

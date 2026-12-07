@@ -33,6 +33,8 @@
   <button (click)="onSearch()">Search</button>
   <button (click)="clear()">Clear</button>
 </div>
+<app-category-menu allLabel="All FAQs" [allLink]="['/learninghub/faqs']" [groups]="menuGroups"></app-category-menu>
+
 <div class="blog-layout">
   <section class="faq">
     <h1>Frequently Asked Questions</h1>

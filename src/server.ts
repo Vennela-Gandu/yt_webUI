@@ -1,6 +1,7 @@
 import { CommonEngine } from '@angular/ssr/node';
 import express from 'express';
 import { join } from 'path';
+import { readdirSync } from 'fs';
 import AppServerModule from './main.server';
 import { RENDER_STATS, RenderStats } from './app/services/render-stats';
 
@@ -83,6 +84,41 @@ app.use(express.static(distBrowser, {
 // });
 
 
+// Each section of the site is a lazily loaded module (app-routing.module.ts).
+// The rendered page only links the code every page needs, so the browser
+// would discover the section's module only after running that code — one more
+// round trip before the page responds to taps. A modulepreload hint lets it
+// fetch the module alongside the rest. Built with namedChunks, so the files
+// are e.g. contentideas.module-M75BWO6A.js. A URL with no match (the home
+// page, the standalone pages) gets no hint: their code is linked already.
+const SECTION_MODULES: [RegExp, string][] = [
+  [/^\/learninghub\/faqs(\/|\?|$)/, 'faqs.module'],
+  [/^\/youtubeseo(\/|\?|$)/, 'ytseo.module'],
+  [/^\/socialmedia(\/|\?|$)/, 'socialmedia.module'],
+  [/^\/competitoranalysis(\/|\?|$)/, 'competitoranalysis.module'],
+  [/^\/content-ideas(\/|\?|$)/, 'contentideas.module'],
+  [/^\/learninghub(\/|\?|$)/, 'learninghub.module'],
+  [/^\/equipment-detail(\/|\?|$)/, 'equipment-detail.module'],
+  [/^\/equipment(\/|\?|$)/, 'equipment.module'],
+  [/^\/analysis(\/|\?|$)/, 'analysis.module'],
+  [/^\/blog(\/|\?|$)/, 'blog.module'],
+];
+
+const chunkFiles: string[] = (() => {
+  try { return readdirSync(distBrowser).filter(f => f.endsWith('.js')); }
+  catch { return []; }
+})();
+
+function sectionPreloads(url: string): string {
+  // Every match, not just the first: /learninghub/faqs needs both the
+  // Learning Hub module and the FAQ module inside it.
+  return SECTION_MODULES.filter(([re]) => re.test(url)).map(([, name]) => name)
+    .map(name => chunkFiles.find(f => f.startsWith(name + '-')))
+    .filter((f): f is string => !!f)
+    .map(f => `<link rel="modulepreload" href="${f}">`)
+    .join('');
+}
+
 // Rendered pages are kept for a few minutes. Rendering waits on the API (about
 // a second per page on the live host), and the HTML depends only on the URL:
 // nothing here reads cookies or the request, and sign-in happens in the browser.
@@ -108,7 +144,11 @@ async function renderPage(url: string): Promise<{ html: string; ok: boolean }> {
     publicPath: distBrowser,
     providers: [{ provide: RENDER_STATS, useValue: stats }],
   });
-  return { html, ok: stats.failedRequests === 0 };
+  const preloads = sectionPreloads(url);
+  return {
+    html: preloads ? html.replace('</head>', preloads + '</head>') : html,
+    ok: stats.failedRequests === 0
+  };
 }
 
 async function renderCached(url: string): Promise<string> {

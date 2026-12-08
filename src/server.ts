@@ -17,8 +17,9 @@ const engine = new CommonEngine();
 // Sitemaps are built from live DB content by the API, so proxy them through on
 // every request rather than shipping a build-time snapshot. Registered ahead of
 // express.static so a stale sitemap*.xml in the bundle can never shadow it.
-// NOTE: IIS serves real files straight off disk (see plesk-web.config), so any
-// sitemap*.xml left in httpdocs would win before this handler is ever reached.
+// NOTE: on the live host every request reaches this app (see plesk-web.config),
+// so a stale sitemap*.xml in the browser folder could only win if this
+// handler were registered after express.static.
 const apiBase = process.env['API_BASE'] || 'https://api.ytcreator.in';
 
 app.get(/^\/sitemap(-[a-z]+)?\.xml$/, async (req, res) => {
@@ -50,9 +51,9 @@ app.get(/^\/sitemap(-[a-z]+)?\.xml$/, async (req, res) => {
 
 // ✅ serve static
 //
-// In production IIS serves these files straight off disk (see
-// plesk-web.config) and this never runs — but it must agree with that config
-// so local runs and any request IIS does hand over behave the same way.
+// This serves every JS, CSS and image file in production too: the Plesk host
+// answers plain files with 404 when IIS serves them itself, so
+// plesk-web.config sends every request here instead.
 //
 // Hashed bundles are immutable: a change produces a new filename. Everything
 // else keeps its name when edited, so it gets a short life instead.

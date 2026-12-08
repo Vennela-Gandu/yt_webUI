@@ -142,6 +142,7 @@ foreach ($k in @('protocol', 'host', 'user', 'remoteBrowserPath', 'remoteServerP
 Step "Uploading to $($cfg.user)@$($cfg.host) over $($cfg.protocol)"
 Say "browser -> $($cfg.remoteBrowserPath)"
 Say "server  -> $($cfg.remoteServerPath)"
+if ($cfg.remoteAppRootPath) { Say "server  -> $($cfg.remoteAppRootPath) (where iisnode starts server.mjs)" }
 
 $winscp = @(
   "${env:ProgramFiles(x86)}\WinSCP\WinSCP.com",
@@ -159,8 +160,12 @@ if ($winscp) {
   if ($cfg.hostKeyFingerprint) { $open += " -hostkey=`"$($cfg.hostKeyFingerprint)`"" }
   elseif ($cfg.protocol -eq 'sftp') { $open += ' -hostkey=*' }
 
-  $mode = 'synchronize remote'
-  if (-not $cfg.removeStale) { $mode += ' -nodelete' }
+  # Compare by time, not size: index.server.html and other files whose names
+  # never change can come out the same size as the old copy, and a size check
+  # skips them - the site then keeps linking the previous bundle.
+  # WinSCP never deletes unless told to (-delete).
+  $mode = 'synchronize remote -criteria=time'
+  if ($cfg.removeStale) { $mode += ' -delete' }
 
   $script = @()
   $script += 'option batch abort'
@@ -169,7 +174,17 @@ if ($winscp) {
   # Client bundle first: the new JS must exist before the new SSR references it.
   $script += "$mode `"$stage\browser`" `"$($cfg.remoteBrowserPath)`""
   $script += "$mode `"$stage\server`" `"$($cfg.remoteServerPath)`""
+  if ($cfg.remoteAppRootPath) {
+    # iisnode runs server.mjs from the app root, so the server bundle goes
+    # there too. Never -delete here: the root also holds web.config,
+    # node_modules and the iisnode logs. Browser files must NOT go here: the
+    # host serves no plain files from this folder (IIS answers them with 404),
+    # so a copy here would hide the one the app serves from remoteBrowserPath.
+    $script += "synchronize remote -criteria=time `"$stage\server`" `"$($cfg.remoteAppRootPath)`""
+  }
   if ($cfg.remoteWebConfigPath) {
+    # Last: replacing web.config restarts the Node app, which is what makes
+    # it load the new server bundle and page template.
     $script += "put `"$stage\web.config`" `"$($cfg.remoteWebConfigPath)`""
   }
   $script += 'exit'
@@ -189,7 +204,9 @@ if ($winscp) {
   $base = "$($cfg.protocol)://$($cfg.host)"
   if ($cfg.port) { $base += ":$($cfg.port)" }
 
-  foreach ($pair in @(@{ local = 'browser'; remote = $cfg.remoteBrowserPath }, @{ local = 'server'; remote = $cfg.remoteServerPath })) {
+  $pairs = @(@{ local = 'browser'; remote = $cfg.remoteBrowserPath }, @{ local = 'server'; remote = $cfg.remoteServerPath })
+  if ($cfg.remoteAppRootPath) { $pairs += @{ local = 'server'; remote = $cfg.remoteAppRootPath } }
+  foreach ($pair in $pairs) {
     $localRoot = Join-Path $stage $pair.local
     Get-ChildItem $localRoot -Recurse -File | ForEach-Object {
       $rel = $_.FullName.Substring($localRoot.Length).TrimStart('\').Replace('\', '/')
@@ -207,7 +224,7 @@ if ($winscp) {
 }
 
 Step 'Uploaded'
-Say 'Restart the Node app (Plesk: Node.js -> Restart App) so the new SSR bundle loads.'
+Say 'Uploading web.config restarts the Node app. If pages still link the old main-*.js, use Plesk: Node.js -> Restart App.'
 if (-not $cfg.removeStale) {
   Say 'Stale files were left in place ("removeStale": false). Old main-*.js may still be on the server.'
 }

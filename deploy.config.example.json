@@ -1,12 +1,12 @@
 {
   "//": "Copy this file to deploy.config.json and fill it in. Keep the real one off source control — it holds a password.",
 
-  "protocol": "sftp",
-  "//protocol": "sftp | ftp | ftps",
+  "protocol": "ftp",
+  "//protocol": "ftp | ftps | sftp. The Plesk host takes FTP.",
 
-  "host": "ytcreator.in",
-  "port": 22,
-  "//port": "22 for sftp, 21 for ftp/ftps",
+  "host": "your-ftp-host",
+  "port": 21,
+  "//port": "21 for ftp/ftps, 22 for sftp",
 
   "user": "your-login",
   "password": "your-password",
@@ -16,15 +16,20 @@
   "hostKeyFingerprint": "",
   "//hostKeyFingerprint": "sftp only, WinSCP format e.g. ssh-ed25519 255 xx:xx:... . Leave empty to accept any key (less safe).",
 
-  "remoteBrowserPath": "/httpdocs",
-  "//remoteBrowserPath": "Where the client bundle and assets go — the folder the web server serves.",
+  "//layout": "The site runs from /ssr.ytcreator.in/httpdocs. iisnode starts server.mjs there with that folder as the working directory, and the app reads dist/Frontend/browser and dist/Frontend/server below it (the BROWSER_DIST/SERVER_DIST defaults). web.config sends every request to the app, which serves the browser files itself: IIS answers plain files in that folder with 404, so no browser file may sit in the root.",
 
-  "remoteServerPath": "/httpdocs/server",
-  "//remoteServerPath": "Where the SSR bundle goes. Must match SERVER_DIST on the host.",
+  "remoteBrowserPath": "/ssr.ytcreator.in/httpdocs/dist/Frontend/browser",
+  "//remoteBrowserPath": "Where the client bundle and assets go: the folder the app serves files from.",
 
-  "remoteWebConfigPath": "/httpdocs/web.config",
-  "//remoteWebConfigPath": "Full remote path for web.config. Set to \"\" to skip uploading it.",
+  "remoteServerPath": "/ssr.ytcreator.in/httpdocs/dist/Frontend/server",
+  "//remoteServerPath": "Where the app reads index.server.html from (SERVER_DIST).",
+
+  "remoteAppRootPath": "/ssr.ytcreator.in/httpdocs",
+  "//remoteAppRootPath": "Where iisnode starts server.mjs. The server bundle is copied here as well. Set to \"\" if the host starts the app from remoteServerPath.",
+
+  "remoteWebConfigPath": "/ssr.ytcreator.in/httpdocs/web.config",
+  "//remoteWebConfigPath": "Uploaded last, which restarts the app. Set to \"\" to skip it.",
 
   "removeStale": false,
-  "//removeStale": "true lets the upload DELETE remote files that are no longer in the build (clears old main-*.js). Only enable once you are certain the remote paths are right."
+  "//removeStale": "true lets the upload DELETE files under remoteBrowserPath and remoteServerPath that are no longer in the build (old main-*.js). Never applies to remoteAppRootPath."
 }

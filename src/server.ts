@@ -59,7 +59,7 @@ app.get(/^\/sitemap(-[a-z]+)?\.xml$/, async (req, res) => {
 // else keeps its name when edited, so it gets a short life instead.
 const IMMUTABLE = /-[A-Z0-9]{8}\.(?:js|css|mjs)$/;
 
-app.use(express.static(distBrowser, {
+const staticFiles = express.static(distBrowser, {
   index: false,
   setHeaders: (res, filePath) => {
     res.setHeader(
@@ -75,7 +75,18 @@ app.use(express.static(distBrowser, {
         : 'public, no-cache'
     );
   }
-}));
+});
+
+// The production build links its bundles under BUNDLE_PATH (angular.json
+// "deployUrl"), served from the same folder. During the December 2026 outage
+// every bundle URL answered 404 with a month-long browser cache header, and
+// files whose content did not change since (polyfills, the shared helper
+// chunk) keep their name - so visitors from that week would load the cached
+// 404 and the app would never start. A new path is a URL no browser has
+// cached. Change it again if that ever needs repeating.
+const BUNDLE_PATH = '/b2/';
+app.use(BUNDLE_PATH, staticFiles);
+app.use(staticFiles);
 
 // 🔥 fix static routing manually
 // app.get('/:file', (req, res, next) => {
@@ -116,7 +127,7 @@ function sectionPreloads(url: string): string {
   return SECTION_MODULES.filter(([re]) => re.test(url)).map(([, name]) => name)
     .map(name => chunkFiles.find(f => f.startsWith(name + '-')))
     .filter((f): f is string => !!f)
-    .map(f => `<link rel="modulepreload" href="${f}">`)
+    .map(f => `<link rel="modulepreload" href="${BUNDLE_PATH}${f}">`)
     .join('');
 }
 

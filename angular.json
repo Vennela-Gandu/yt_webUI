@@ -43,6 +43,7 @@
             "production": {
               "outputHashing": "all",
               "namedChunks": true,
+              "deployUrl": "/b2/",
               "fileReplacements": [
                 {
                   "replace": "src/environments/environment.ts",

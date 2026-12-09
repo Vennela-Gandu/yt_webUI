@@ -117,6 +117,14 @@ const routes: Routes = [
         loadChildren: () => import('./admin/admin.module').then(m => m.AdminModule)
       }
     ]
+  },
+
+  // Anything else: a real 404 page (status 404, see NotFoundStatus). Last,
+  // so every route above is tried first.
+  {
+    path: '**',
+    loadComponent: () => import('./not-found/not-found.component').then(m => m.NotFoundComponent),
+    data: { meta: 'component' }
   }
 ];
 

@@ -9,6 +9,12 @@ import { InjectionToken } from '@angular/core';
  */
 export interface RenderStats {
   failedRequests: number;
+  /**
+   * The HTTP status the page should be sent with. Set to 404 by a page that
+   * found nothing to show (see NotFoundStatus), so a missing page is not
+   * reported to search engines as a working one.
+   */
+  status?: number;
 }
 
 export const RENDER_STATS = new InjectionToken<RenderStats>('RENDER_STATS');

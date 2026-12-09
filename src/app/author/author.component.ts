@@ -4,6 +4,7 @@ import { PostService } from '../post.service';
 import { EquipmentService } from '../services/equipment.service';
 import { AuthorService, Author } from '../services/author.service';
 import { SeoService } from '../services/seo.service';
+import { NotFoundStatus } from '../services/not-found-status';
 import { toSlug } from '../utils/slug.util';
 import { withPostDates } from '../utils/date.util';
 import { authorProfileSchema, pageUrlFor } from '../utils/schema';
@@ -38,7 +39,8 @@ export class AuthorComponent implements OnInit {
     private postService: PostService,
     private equipmentService: EquipmentService,
     private authorService: AuthorService,
-    private seo: SeoService
+    private seo: SeoService,
+    private notFoundStatus: NotFoundStatus
   ) { }
 
   /**
@@ -73,6 +75,7 @@ export class AuthorComponent implements OnInit {
     if (!slug) {
       this.isLoading = false;
       this.notFound = true;
+      this.notFoundStatus.mark();
       return;
     }
 
@@ -94,6 +97,7 @@ export class AuthorComponent implements OnInit {
       error: () => {
         this.isLoading = false;
         this.notFound = true;
+        this.notFoundStatus.mark();
       }
     });
   }

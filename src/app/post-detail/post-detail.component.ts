@@ -10,6 +10,7 @@ import { shareImageFor } from '../utils/share-image';
 import { SeoService } from '../services/seo.service';
 import { AuthorService } from '../services/author.service';
 import { ReactionsService, ReactionType } from '../services/reactions.service';
+import { NotFoundStatus } from '../services/not-found-status';
 import { postCategoriesOf } from '../utils/post-categories.util';
 import { CategoryMenuGroup } from '../components/category-menu/category-menu.component';
 
@@ -79,7 +80,8 @@ export class PostDetailComponent implements OnInit {
     @Inject(DOCUMENT) private document: Document,
     private seo: SeoService,
     private authorService: AuthorService,
-    private reactions: ReactionsService
+    private reactions: ReactionsService,
+    private notFoundStatus: NotFoundStatus
   ) {
     // Loads (and caches) the name-to-slug map the byline links with.
     this.authorService.names().subscribe();
@@ -280,7 +282,7 @@ export class PostDetailComponent implements OnInit {
     this.notFound = true;
     this.seo.setPageMeta('Article not found | YT Creator',
       'This article may have been moved or removed.');
-    this.seo.setNoIndex(true);
+    this.notFoundStatus.mark();
   }
 
   private async setPost(res: any) {

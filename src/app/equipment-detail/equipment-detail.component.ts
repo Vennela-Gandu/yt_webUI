@@ -6,6 +6,7 @@ import { EquipmentService } from '../services/equipment.service';
 import { SeoService } from '../services/seo.service';
 import { AuthorService } from '../services/author.service';
 import { ReactionsService, ReactionType } from '../services/reactions.service';
+import { NotFoundStatus } from '../services/not-found-status';
 import { toSlug } from '../utils/slug.util';
 import { withPostDates } from '../utils/date.util';
 import { prepareArticleBody } from '../utils/article-html.util';
@@ -86,6 +87,7 @@ export class EquipmentDetailComponent implements OnInit {
     private seo: SeoService,
     private authorService: AuthorService,
     private reactions: ReactionsService,
+    private notFoundStatus: NotFoundStatus,
     @Inject(PLATFORM_ID) private platformId: Object,
     @Inject(DOCUMENT) private document: Document
   ) { }
@@ -193,6 +195,7 @@ export class EquipmentDetailComponent implements OnInit {
     this.notFound = true;
     this.seo.setPageMeta('Equipment not found | YT Creator',
       'This equipment guide may have been moved or removed.');
+    this.notFoundStatus.mark();
   }
 
   /** Renders one guide: its content, title and description, JSON-LD and votes. */

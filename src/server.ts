@@ -283,10 +283,10 @@ function sectionPreloads(url: string): string {
 const RENDER_TTL_MS = 5 * 60 * 1000;
 const RENDER_CACHE_MAX = 500;
 const NO_CACHE = /^\/(admin|login|register)(\/|\?|$)/;
-const rendered = new Map<string, { html: string; at: number }>();
-const rendering = new Map<string, Promise<{ html: string; ok: boolean }>>();
+const rendered = new Map<string, { html: string; status: number; at: number }>();
+const rendering = new Map<string, Promise<{ html: string; ok: boolean; status: number }>>();
 
-async function renderPage(url: string): Promise<{ html: string; ok: boolean }> {
+async function renderPage(url: string): Promise<{ html: string; ok: boolean; status: number }> {
   const stats: RenderStats = { failedRequests: 0 };
   const html = await engine.render({
     bootstrap: AppServerModule,
@@ -301,15 +301,18 @@ async function renderPage(url: string): Promise<{ html: string; ok: boolean }> {
   const preloads = sectionPreloads(url);
   return {
     html: preloads ? html.replace('</head>', preloads + '</head>') : html,
-    ok: stats.failedRequests === 0
+    ok: stats.failedRequests === 0,
+    // 404 when the page found nothing to show (an unknown URL, a missing
+    // article or guide): see NotFoundStatus.
+    status: stats.status ?? 200
   };
 }
 
-async function renderCached(url: string): Promise<string> {
-  if (NO_CACHE.test(url)) return (await renderPage(url)).html;
+async function renderCached(url: string): Promise<{ html: string; status: number }> {
+  if (NO_CACHE.test(url)) return renderPage(url);
 
   const hit = rendered.get(url);
-  if (hit && Date.now() - hit.at < RENDER_TTL_MS) return hit.html;
+  if (hit && Date.now() - hit.at < RENDER_TTL_MS) return hit;
 
   // Visitors arriving while a page renders share that one render.
   let pending = rendering.get(url);
@@ -317,23 +320,24 @@ async function renderCached(url: string): Promise<string> {
     pending = renderPage(url).finally(() => rendering.delete(url));
     rendering.set(url, pending);
   }
-  const { html, ok } = await pending;
+  const { html, ok, status } = await pending;
 
   if (ok) {
     // Oldest first: Map keeps insertion order, and a refresh re-inserts.
     rendered.delete(url);
-    rendered.set(url, { html, at: Date.now() });
+    rendered.set(url, { html, status, at: Date.now() });
     if (rendered.size > RENDER_CACHE_MAX) {
       rendered.delete(rendered.keys().next().value!);
     }
   }
-  return html;
+  return { html, status };
 }
 
 // SSR
 app.get('*', async (req, res) => {
   try {
-    res.send(await renderCached(req.url));
+    const page = await renderCached(req.url);
+    res.status(page.status).send(page.html);
 
   } catch (err) {
     console.error('SSR ERROR:', err);

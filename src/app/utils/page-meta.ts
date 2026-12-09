@@ -76,62 +76,9 @@ export const PAGE_META: { [path: string]: PageMeta } = {
       'and FAQs with our free YouTube SEO tool. Improve discoverability and ' +
       'reach more viewers.',
     keywords: [
-      // The tool overall
-      'YouTube SEO tool', 'YouTube video optimization tool', 'Free YouTube SEO tool',
-      'YouTube SEO tools online', 'YouTube video SEO tool', 'YouTube keyword research tool',
-      'YouTube SEO optimizer', 'YouTube video ranking tool', 'YouTube content optimization tool',
-      'YouTube channel SEO tools', 'YouTube search optimization tool', 'YouTube metadata generator',
-      'YouTube video optimization software', 'Free YouTube video SEO tool online',
-      'Best free YouTube SEO tools for creators', 'Optimize YouTube videos for search',
-      // Titles
-      'YouTube Title Generator', 'YouTube Video Title Generator', 'Free YouTube Title Generator',
-      'YouTube SEO Title Generator', 'AI YouTube Title Generator', 'YouTube Clickable Title Generator',
-      'YouTube Headline Generator', 'YouTube Title Ideas Generator',
-      'Best title generator for YouTube videos', 'Generate SEO friendly YouTube titles',
-      'YouTube title generator for more views', 'Catchy YouTube title generator for creators',
-      'YouTube Shorts title generator', 'YouTube title ideas for any niche',
-      // Descriptions
-      'YouTube Description Generator', 'YouTube Video Description Generator',
-      'Free YouTube Description Generator', 'AI YouTube Description Generator',
-      'YouTube SEO Description Generator', 'YouTube Description Maker', 'Video Description Generator',
-      'YouTube Video Description Writer', 'Generate SEO optimized YouTube descriptions',
-      'YouTube description generator with keywords', 'YouTube Shorts description generator',
-      'YouTube description generator for more views', 'YouTube description generator from video title',
-      'Free AI video description writer for YouTube',
-      // FAQs
-      'YouTube FAQ Generator', 'YouTube Video FAQ Generator', 'FAQ Generator for YouTube Videos',
-      'YouTube FAQ Question Generator', 'AI FAQ Generator for Videos', 'YouTube Questions Generator',
-      'Generate FAQs from Video Topics', 'Generate frequently asked questions for YouTube videos',
-      'YouTube video questions and answers generator', 'AI question generator for YouTube content',
-      'Generate audience questions for YouTube videos', 'YouTube FAQ generator for educational videos',
-      'Video topic FAQ generator',
-      // Hashtags
-      'YouTube Hashtag Generator', 'YouTube Video Hashtag Generator', 'Free YouTube Hashtag Generator',
-      'AI YouTube Hashtag Generator', 'YouTube Trending Hashtags Generator', 'YouTube Hashtags Finder',
-      'Video Hashtag Generator', 'YouTube Shorts Hashtag Generator', 'Generate hashtags for YouTube videos',
-      'Best hashtags for YouTube Shorts', 'YouTube hashtag generator by topic',
-      'Relevant hashtags for YouTube videos', 'YouTube gaming hashtags generator',
-      'YouTube video hashtags for more reach',
-      // Keywords
-      'YouTube Keyword Generator', 'YouTube Video Keywords Generator', 'Free YouTube Keyword Generator',
-      'YouTube SEO Keyword Tool', 'YouTube Keyword Research Tool', 'YouTube Keywords Finder',
-      'YouTube Related Keywords Generator', 'YouTube Search Keyword Tool',
-      'Generate keywords for YouTube videos', 'YouTube keyword generator for video topics',
-      'Find the best keywords for YouTube videos', 'YouTube long-tail keyword generator',
-      'YouTube keyword ideas for small channels', 'YouTube video keywords generator free online',
-      // Tags
-      'YouTube Tag Generator', 'YouTube Video Tag Generator', 'Free YouTube Tag Generator',
-      'AI YouTube Tag Generator', 'YouTube SEO Tags Generator', 'YouTube Tags Maker',
-      'Video Tags Generator', 'YouTube Tags Finder', 'Generate tags for YouTube videos',
-      'YouTube video tag generator from title', 'Best tags for YouTube videos',
-      'YouTube tags generator by keyword', 'YouTube Shorts tags generator',
-      'Relevant tags for YouTube videos', 'Tags Generator', 'Free Video Tags Generator',
-      'AI Tags Generator', 'SEO Tags Generator', 'YouTube SEO Tags Tool',
-      'YouTube Metadata Tags Generator', 'Video Keyword and Tags Generator',
-      'YouTube Tags Generator Online', 'YouTube Tags Generator for Beginners',
-      'YouTube Tags Generator by Topic', 'YouTube Tags Generator for Gaming',
-      'YouTube Tags Generator for Vlogs', 'YouTube Tags Generator for Educational Videos',
-      'YouTube Shorts Tags Generator Free'
+      'YouTube SEO tool', 'YouTube title generator', 'YouTube description generator',
+      'YouTube tag generator', 'YouTube hashtag generator', 'YouTube keyword generator',
+      'YouTube FAQ generator'
     ]
   },
 

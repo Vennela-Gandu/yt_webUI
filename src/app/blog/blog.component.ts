@@ -82,6 +82,19 @@ export class BlogComponent {
     
   }
 
+  /**
+   * The categories the sidebar and menu show. One with no published posts
+   * is left out: its page only says "No posts found". It still opens from a
+   * direct link, so the full list stays in `categories`.
+   */
+  get listedCategories(): any[] {
+    return this.categories.filter(c => this.isListed(c));
+  }
+
+  private isListed(c: any): boolean {
+    return c.postCount !== 0;
+  }
+
   loadCategories() {
     this.service.getCategories('blog')
       .subscribe(res => {
@@ -94,10 +107,8 @@ export class BlogComponent {
           }))
         ];
         this.menuGroups = [{
-          // A category with no published posts is left out: its page only
-          // says "No posts found". It still opens from a direct link.
           items: this.categories
-            .filter((c: any) => c.postCount !== 0)
+            .filter(c => this.isListed(c))
             .map(c => ({ name: c.name, link: ['/blog', c.slug] }))
         }];
         // A category change. Its page and search come from the URL too: page

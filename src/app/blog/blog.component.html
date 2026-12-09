@@ -101,7 +101,7 @@
     <h2>Categories</h2>
 
     <ul>
-      <li *ngFor="let c of categories"
+      <li *ngFor="let c of listedCategories"
           [class.active]="c.categoryID === selectedCategoryId">
           <a [routerLink]="['/blog', c.slug]">{{ c.name }}</a>
         </li>

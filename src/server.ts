@@ -49,6 +49,148 @@ app.get(/^\/sitemap(-[a-z]+)?\.xml$/, async (req, res) => {
   }
 });
 
+// Retired and malformed URLs.
+//
+// When duplicate articles are merged, the old URL answers 301 to the kept one
+// (or 410 when the page is gone for good) instead of an empty page with status
+// 200. The rows live in the database (yt_webAPI Data/Sql/UrlRedirect.sql) and
+// come from GET /api/redirects, which also lists each published post's title
+// and the blog categories. With those, three more kinds of URL are corrected:
+//   - /blog/<old-title>/<id>: an article is loaded by its ID, so any title
+//     renders it, and the canonical follows the URL. Each would be a duplicate
+//     page; they move to the article's current URL.
+//   - /blog/<id>: an old link format, which rendered as an unknown category
+//     listing every post. It moves to the article.
+//   - /blog/<anything else that is not a category>: the same unknown-category
+//     page, reached through truncated links (/blog/youtube-automatic-?page=3).
+//     It moves to the one article whose URL starts that way, else to /blog.
+const REDIRECTS_TTL_MS = 5 * 60 * 1000;
+
+interface RedirectRule { to: string | null; status: number; }
+interface RedirectTable {
+  exact: Map<string, RedirectRule>;
+  byPostId: Map<number, RedirectRule>;
+  postSlugs: Map<number, string>;
+  categories: Set<string>;
+}
+
+let redirectTable: RedirectTable | null = null;
+let redirectsLoadedAt = 0;
+let redirectsLoading: Promise<void> | null = null;
+
+const BLOG_ARTICLE = /^\/blog\/([^/]+)\/(\d+)$/;
+const BLOG_SEGMENT = /^\/blog\/([^/]+)$/;
+
+async function loadRedirects(): Promise<void> {
+  try {
+    const res = await fetch(`${apiBase}/api/redirects`, {
+      headers: { 'User-Agent': 'ytcreator-ssr/1.0', 'Accept': 'application/json' },
+      signal: AbortSignal.timeout(5000)
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const body = await res.json();
+
+    const exact = new Map<string, RedirectRule>();
+    const byPostId = new Map<number, RedirectRule>();
+    for (const r of body.redirects ?? []) {
+      const rule = { to: r.toUrl ?? null, status: r.statusCode };
+      const from = String(r.fromPath).toLowerCase();
+      exact.set(from, rule);
+      // A row for one URL of an article applies to every URL with its ID,
+      // unless it points at that same ID (a title change, handled below).
+      const m = from.match(BLOG_ARTICLE);
+      if (m && !(rule.to && rule.to.endsWith('/' + m[2]))) byPostId.set(+m[2], rule);
+    }
+    redirectTable = {
+      exact,
+      byPostId,
+      postSlugs: new Map((body.posts ?? []).map((p: any) => [p.postID, toSlug(p.title)])),
+      categories: new Set(['trending', ...(body.blogCategories ?? []).map((n: string) => toSlug(n))])
+    };
+    redirectsLoadedAt = Date.now();
+  } catch (err) {
+    // Keep serving with the last table (or none): a slow API must not take
+    // pages down with it.
+    console.error('REDIRECTS LOAD FAILED:', err);
+    redirectsLoadedAt = Date.now() - REDIRECTS_TTL_MS + 30_000;
+  }
+}
+
+function redirectsReady(): Promise<void> {
+  if (Date.now() - redirectsLoadedAt < REDIRECTS_TTL_MS) return Promise.resolve();
+  redirectsLoading ??= loadRedirects().finally(() => { redirectsLoading = null; });
+  // Only the very first request waits; later ones use the table they have
+  // while it refreshes.
+  return redirectTable ? Promise.resolve() : redirectsLoading;
+}
+
+/** Where a URL should go instead, or null to serve it as it is. */
+function resolveRedirect(path: string, t: RedirectTable): RedirectRule | null {
+  const hit = t.exact.get(path);
+  if (hit) return hit;
+
+  let m = path.match(BLOG_ARTICLE);
+  if (m) {
+    const id = +m[2];
+    const rule = t.byPostId.get(id);
+    if (rule) return rule;
+    const slug = t.postSlugs.get(id);
+    return slug && slug !== m[1] ? { to: `/blog/${slug}/${id}`, status: 301 } : null;
+  }
+
+  m = path.match(BLOG_SEGMENT);
+  if (m && !t.categories.has(m[1])) {
+    const seg = m[1];
+    if (/^\d+$/.test(seg)) {
+      const id = +seg;
+      const slug = t.postSlugs.get(id);
+      return t.byPostId.get(id)
+        ?? { to: slug ? `/blog/${slug}/${id}` : '/blog', status: 301 };
+    }
+    const matches = seg.length >= 8
+      ? [...t.postSlugs].filter(([, s]) => s.startsWith(seg))
+      : [];
+    return {
+      to: matches.length === 1 ? `/blog/${matches[0][1]}/${matches[0][0]}` : '/blog',
+      status: 301
+    };
+  }
+  return null;
+}
+
+function toSlug(text: string): string {
+  // Same as src/app/utils/slug.util.ts, which builds the links.
+  return text.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+}
+
+app.use(async (req, res, next) => {
+  if (req.method !== 'GET' && req.method !== 'HEAD') return next();
+  if (req.path.startsWith(BUNDLE_PATH)) return next();
+  try {
+    await redirectsReady();
+    if (!redirectTable) return next();
+
+    let path = req.path.toLowerCase();
+    try { path = decodeURIComponent(path); } catch { /* keep it encoded */ }
+    if (path.length > 1) path = path.replace(/\/+$/, '');
+
+    const rule = resolveRedirect(path, redirectTable);
+    if (!rule) return next();
+
+    if (rule.status === 301 && rule.to) {
+      // The query is dropped: on these URLs it is ?page= junk or a tracking
+      // tag, and keeping ?page would land on a page of a list.
+      return res.redirect(301, rule.to);
+    }
+    // 410: the page is gone for good. Still a proper page for a visitor who
+    // follows an old link (the article shows as not found).
+    res.status(410).send((await renderPage(req.url)).html);
+  } catch (err) {
+    console.error('REDIRECT ERROR:', req.path, err);
+    next();
+  }
+});
+
 // ✅ serve static
 //
 // This serves every JS, CSS and image file in production too: the Plesk host

@@ -340,7 +340,11 @@ export class PostDetailComponent implements OnInit {
           slug: toSlug(c.name)
         }));
         this.menuGroups = [{
-          items: this.categories.map(c => ({ name: c.name, link: ['/blog', c.slug] }))
+          // A category with no published posts is left out: its page only
+          // says "No posts found". It still opens from a direct link.
+          items: this.categories
+            .filter((c: any) => c.postCount !== 0)
+            .map(c => ({ name: c.name, link: ['/blog', c.slug] }))
         }];
       });
   }

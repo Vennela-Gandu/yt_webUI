@@ -42,6 +42,7 @@
         <th>Author</th>
         <th>Published (IST)</th>
         <th>Status</th>
+        <th>URL</th>
         <th width="210">Actions</th>
       </tr>
     </thead>
@@ -66,6 +67,11 @@
             {{ blog.status }}
           </span>
         </td>
+        <td data-label="URL" class="url-cell">
+          <a [routerLink]="viewUrl(blog)" target="_blank">
+            /blog/{{ blog.slug }}/{{ blog.postID }}
+          </a>
+        </td>
         <td data-label="Actions" class="row-actions">
           <button class="btn btn-primary btn-sm" (click)="editBlog(blog)">
             Edit
@@ -83,7 +89,7 @@
       </tr>
 
       <tr *ngIf="filteredBlogs.length === 0">
-        <td colspan="6" class="state">No posts match these filters.</td>
+        <td colspan="7" class="state">No posts match these filters.</td>
       </tr>
     </tbody>
   </table>

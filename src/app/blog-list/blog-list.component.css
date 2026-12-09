@@ -125,3 +125,8 @@
       flex-wrap: wrap;
     }
 }
+
+/* Article URLs are long and have no spaces: let them wrap inside the cell. */
+.url-cell a {
+  overflow-wrap: anywhere;
+}
